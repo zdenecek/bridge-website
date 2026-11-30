@@ -131,3 +131,17 @@ body[a="dark"] {
 .tdc-case pre {
   overflow-x: auto;
 }
+
+.tdc-play {
+  margin: 0.75rem 0 1.5rem;
+
+  bridge-play {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    box-sizing: border-box;
+    border-radius: 6px;
+    background: #fff;
+    color: #222;
+    font: 16px/1.4 Verdana, sans-serif;
+  }
+}

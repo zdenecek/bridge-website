@@ -16,6 +16,14 @@
         {{- with .Params.my_grade }}<dt>My answer</dt><dd>{{ . }}</dd>{{ end }}
     </dl>
     {{- with .Params.handviewer }}<p><a class="tdc-hv" href="{{ . }}">Open in the hand viewer</a></p>{{ end }}
+    {{- with .Params.pbn }}
+    {{- $worker := resources.Get "js/handviewer/dds-worker.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020" "externals" (slice "node:*")) | resources.Fingerprint "sha512" }}
+    {{- $play := resources.Get "js/td-case-play.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020") | resources.Fingerprint "sha512" }}
+    <div class="tdc-play" id="tdc-play" hidden data-pbn="{{ . }}" data-dealer="{{ $.Params.dealer | default "N" }}" data-vul="{{ $.Params.vul | default "None" }}"{{ with $.Params.contract }} data-contract="{{ . }}"{{ end }} data-worker="{{ $worker.RelPermalink }}">
+        <button type="button" class="tdc-kind">Play double dummy</button>
+    </div>
+    <script type="module" src="{{ $play.RelPermalink }}" integrity="{{ $play.Data.Integrity }}"></script>
+    {{- end }}
     {{ .Content }}
     {{- with .Params.similar }}
     <h2>Similar cases</h2>
