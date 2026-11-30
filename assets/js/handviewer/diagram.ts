@@ -139,6 +139,7 @@ export function auctionRows(calls: Call[], dealer: Seat, ask = false): AuctionCe
   cells.push(...shown.map((call, index) => ({ call, index })));
   if (shown !== calls) cells.push({ allPass: true, span: 4 - (cells.length % 4) });
   else if (ask) cells.push({ ask: true });
+  while (cells.length % 4 && !(cells[cells.length - 1] && 'allPass' in cells[cells.length - 1]!)) cells.push(null);
   const rows: AuctionCell[][] = [];
   for (let i = 0; i < cells.length; i += 4) rows.push(cells.slice(i, i + 4));
   return rows;
