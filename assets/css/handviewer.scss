@@ -760,6 +760,10 @@ body.hv-body .hv-link {
 }
 
 .hv-tc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
   input { flex: 1; min-width: 0; }
   &[hidden] { display: none; }
 }

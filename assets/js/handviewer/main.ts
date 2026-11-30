@@ -423,7 +423,9 @@ function mount(root: HTMLElement) {
   const tcInput = h('input', { class: 'hv-input', type: 'url', placeholder: t.tcPlaceholder, autocomplete: 'off', 'aria-label': t.loadTc });
   const tcGo = h('button', { type: 'button', class: 'hv-btn hv-btn-primary' }, t.tcLoad);
   const allBtn = h('button', { type: 'button', class: 'hv-btn', hidden: true }, t.tcAll);
-  const tcRow = h('div', { class: 'hv-pbn-line hv-tc-row', hidden: true }, tcInput, tcGo);
+  const tcRow = h('div', { class: 'hv-tc-row', hidden: true },
+    h('div', { class: 'hv-pbn-line' }, tcInput, tcGo),
+    h('p', { class: 'hv-help' }, t.tcHelp));
   tcBtn.addEventListener('click', () => {
     tcRow.hidden = !tcRow.hidden;
     if (!tcRow.hidden) tcInput.focus();
