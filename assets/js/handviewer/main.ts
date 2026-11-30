@@ -1,4 +1,4 @@
-import { type Call, STRAINS, contract, formatAuction, isLegal, parseAuction } from './auction';
+import { type Call, STRAINS, contract, formatAuction, isComplete, isLegal, parseAuction } from './auction';
 import { h } from './dom';
 import { dealImage, pollImage } from './image';
 import { decodePbn, parsePbnFile } from './pbn';
@@ -31,7 +31,9 @@ function readHash(): Deal | null {
   if (SEATS.includes(dealer)) deal.dealer = dealer;
   const vul = p.get('v') as Vul;
   if (VULS.includes(vul)) deal.vul = vul;
-  const auction = parseAuction(p.get('a') ?? '', deal.dealer);
+  const td = p.get('td') ?? '';
+  deal.td = { auction: td.includes('a'), revoke: td.includes('r') };
+  const auction = parseAuction(p.get('a') ?? '', deal.dealer, deal.td.auction);
   if ('calls' in auction) {
     deal.auction = auction.calls;
     deal.notes = auction.notes;
@@ -67,6 +69,7 @@ function writeHash(deal: Deal, play: Play | null = null) {
   if (deal.auction.length) parts.push(`a=${formatAuction(deal.auction, deal.notes, '-').replace(/[%&#+]/g, encodeURIComponent).replace(/ /g, '+')}`);
   if (!deal.show.hcp) parts.push('h=0');
   if (!deal.show.dd) parts.push('dd=0');
+  if (deal.td.auction || deal.td.revoke) parts.push(`td=${deal.td.auction ? 'a' : ''}${deal.td.revoke ? 'r' : ''}`);
   if (play) parts.push(`p=${contractCode(play.contract)}${play.played.length ? ':' + play.played.join('') : ''}`);
   if (play?.auto) parts.push('pa=1');
   if (play?.auto && play.hideDefenders) parts.push('pd=1');
@@ -103,7 +106,7 @@ function solverUrl(deal: Deal): string {
 }
 
 function key(deal: Deal) {
-  return [deal.board, deal.dealer, deal.vul, toPbn(deal), formatAuction(deal.auction, deal.notes), deal.show.hcp, deal.show.dd, JSON.stringify(deal.poll)].join('|');
+  return [deal.board, deal.dealer, deal.vul, toPbn(deal), formatAuction(deal.auction, deal.notes), deal.show.hcp, deal.show.dd, deal.td.auction, deal.td.revoke, JSON.stringify(deal.poll)].join('|');
 }
 
 async function copy(text: string, button: HTMLButtonElement, done: string) {
@@ -146,7 +149,7 @@ function mount(root: HTMLElement) {
     play = null;
     refresh();
   });
-  const playCode = (p: Play | null) => (p ? `${contractCode(p.contract)}${p.played.join('')}${p.auto ? '!' : ''}${p.hideDefenders ? '?' : ''}` : '');
+  const playCode = (p: Play | null) => (p ? `${contractCode(p.contract)}${p.played.join('')}${p.auto ? '!' : ''}${p.hideDefenders ? '?' : ''}${p.revokes ? 'r' : ''}` : '');
 
   const renderView = () => {
     root.classList.toggle('hv-polling', !!deal.poll);
@@ -166,6 +169,7 @@ function mount(root: HTMLElement) {
     if (!shown || toPbn({ hands: shown.hands } as Deal) !== toPbn(deal) || shown.dealer !== deal.dealer || shown.vul !== deal.vul || shown.board !== deal.board) {
       player.deal = { hands: structuredClone(deal.hands), dealer: deal.dealer, vul: deal.vul, board: deal.board };
     }
+    play.revokes = deal.td.revoke;
     if (playCode(player.play) !== playCode(play)) player.play = play;
     const auction = auctionTable(deal, t);
     if (view.firstElementChild !== player) view.replaceChildren(player);
@@ -221,6 +225,15 @@ function mount(root: HTMLElement) {
     box.addEventListener('change', () => { deal.show[which] = box.checked; refresh(); });
     return { box, el: h('label', { class: 'hv-toggle' }, box, label) };
   };
+  const tdAuction = h('input', { type: 'checkbox' });
+  const tdRevoke = h('input', { type: 'checkbox' });
+  tdAuction.addEventListener('change', () => { deal.td.auction = tdAuction.checked; refresh(); });
+  tdRevoke.addEventListener('change', () => { deal.td.revoke = tdRevoke.checked; refresh(); });
+  const tdBox = h('fieldset', { class: 'hv-td' },
+    h('legend', {}, t.tdTitle),
+    h('label', { class: 'hv-toggle' }, tdAuction, t.tdAuction),
+    h('label', { class: 'hv-toggle' }, tdRevoke, t.tdRevoke),
+    h('p', { class: 'hv-help' }, t.tdHelp));
   const hcpToggle = toggle(t.showHcp, 'hcp');
   const ddToggle = toggle(t.showDd, 'dd');
   const solver = h('a', { class: 'hv-link', target: '_blank', rel: 'noopener' }, t.solver);
@@ -465,6 +478,7 @@ function mount(root: HTMLElement) {
       }
       const next = list[0]!;
       next.show = { ...deal.show };
+      next.td = { ...deal.td };
       deal = next;
       boards = [];
       boardLoader = null;
@@ -518,9 +532,10 @@ function mount(root: HTMLElement) {
       }
       if (index !== boardIndex) return;
     }
-    const show = deal.show;
+    const { show, td } = deal;
     deal = structuredClone(boards[boardIndex]!);
     deal.show = { ...show };
+    deal.td = { auction: td.auction || deal.td.auction, revoke: td.revoke };
     play = null;
     selected = null;
     playDeal = toPbn(deal);
@@ -566,7 +581,7 @@ function mount(root: HTMLElement) {
   });
   const auctionError = h('span', { class: 'hv-error', id: 'hv-auction-err' });
   auctionInput.addEventListener('input', () => {
-    const parsed = parseAuction(auctionInput.value, deal.dealer);
+    const parsed = parseAuction(auctionInput.value, deal.dealer, deal.td.auction);
     if ('error' in parsed) {
       auctionInput.setAttribute('aria-invalid', 'true');
       auctionError.textContent = t.auctionError(parsed.error);
@@ -752,6 +767,7 @@ function mount(root: HTMLElement) {
         auctionInput, auctionError, biddingBox, annotRow, annotHelp,
         h('p', { class: 'hv-help' }, t.auctionHelp),
       ),
+      tdBox,
       h('div', { class: 'hv-pbn-row' },
         h('label', { for: 'hv-pbn' }, t.pbn),
         h('div', { class: 'hv-pbn-line' }, pbnInput, pbnCopy),
@@ -810,7 +826,9 @@ function mount(root: HTMLElement) {
       auctionInput.removeAttribute('aria-invalid');
       auctionError.textContent = '';
     }
-    for (const [call, b] of callButtons) b.disabled = !isLegal(deal.auction, deal.dealer, call);
+    for (const [call, b] of callButtons) b.disabled = deal.td.auction ? isComplete(deal.auction) : !isLegal(deal.auction, deal.dealer, call);
+    tdAuction.checked = deal.td.auction;
+    tdRevoke.checked = deal.td.revoke;
     undoBtn.disabled = !deal.auction.length;
 
     const ci = current();

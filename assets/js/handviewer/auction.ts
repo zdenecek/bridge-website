@@ -82,7 +82,7 @@ const SEPARATOR = /[\s,;\-–—]/;
  * Reads "1S P 2H P 4S P P P", also with commas or dashes, "pass", "dbl", "1NT" or suit symbols.
  * "1N!" alerts a call and "1N(15–17)" gives it a note.
  */
-export function parseAuction(text: string, dealer: Seat): { calls: Call[]; notes: Annotation[] } | { error: AuctionError } {
+export function parseAuction(text: string, dealer: Seat, anyCall = false): { calls: Call[]; notes: Annotation[] } | { error: AuctionError } {
   const calls: Call[] = [];
   const notes: Annotation[] = [];
   let i = 0;
@@ -104,12 +104,17 @@ export function parseAuction(text: string, dealer: Seat): { calls: Call[]; notes
       const alert = token.endsWith('!');
       const call = normalizeCall(token.replace(/!+$/, ''));
       if (!call) return { error: { code: 'call', token } };
-      if (!isLegal(calls, dealer, call)) return { error: { code: 'illegal', call, index: calls.length } };
+      if (!anyCall && !isLegal(calls, dealer, call)) return { error: { code: 'illegal', call, index: calls.length } };
       calls.push(call);
       if (alert) notes[calls.length - 1] = { alert: true };
     }
   }
   return { calls, notes };
+}
+
+/** Indexes of the calls the rules of bidding do not allow, such as an insufficient bid. */
+export function illegalCalls(calls: Call[], dealer: Seat): Set<number> {
+  return new Set(calls.flatMap((call, i) => (isLegal(calls.slice(0, i), dealer, call) ? [] : [i])));
 }
 
 export function formatAuction(calls: Call[], notes: Annotation[], separator = ' '): string {

@@ -1,4 +1,4 @@
-import { type Annotation, type Call, isComplete, isLegal, normalizeCall } from './auction';
+import { type Annotation, type Call, illegalCalls, isComplete, normalizeCall } from './auction';
 import { type Deal, SEATS, type Seat, type Vul, emptyDeal, parsePbn } from './model';
 
 const VUL: Record<string, Vul> = { none: 'None', love: 'None', '-': 'None', ns: 'NS', ew: 'EW', all: 'All', both: 'All' };
@@ -42,7 +42,7 @@ function games(text: string): Game[] {
   return out;
 }
 
-function auctionOf(tokens: string[], dealer: Seat, noteTexts: Map<string, string>): { calls: Call[]; notes: Annotation[] } {
+function auctionOf(tokens: string[], noteTexts: Map<string, string>): { calls: Call[]; notes: Annotation[] } {
   const calls: Call[] = [];
   const notes: Annotation[] = [];
   for (const raw of tokens) {
@@ -59,7 +59,7 @@ function auctionOf(tokens: string[], dealer: Seat, noteTexts: Map<string, string
       break;
     }
     const call = normalizeCall(raw.replace(/!+$/, ''));
-    if (!call || !isLegal(calls, dealer, call)) break;
+    if (!call) break;
     calls.push(call);
     if (raw.endsWith('!')) notes[calls.length - 1] = { ...notes[calls.length - 1], alert: true };
   }
@@ -89,9 +89,10 @@ export function parsePbnFile(text: string): Deal[] {
     const noteTexts = new Map<string, string>();
     for (const note of game.notes) noteTexts.set(note.split(':')[0]!.trim(), note.slice(note.indexOf(':') + 1).trim());
     if (game.auction.length) {
-      const { calls, notes } = auctionOf(game.auction, deal.dealer, noteTexts);
+      const { calls, notes } = auctionOf(game.auction, noteTexts);
       deal.auction = calls;
       deal.notes = notes;
+      deal.td.auction = illegalCalls(calls, deal.dealer).size > 0;
     }
     deals.push(deal);
   }

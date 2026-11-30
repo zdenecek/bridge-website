@@ -185,6 +185,7 @@ body.hv-body .hv-page a:visited {
 
 .hv-call-text { padding: 0 0.15em; border-radius: 0.25em; }
 .hv-alerted { background: var(--hv-alert); }
+.hv-illegal { text-decoration: underline wavy var(--hv-error); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 
 .hv-note-ref {
   font-size: 0.6em;
@@ -811,6 +812,19 @@ body.hv-body .hv-link {
     border-color: var(--hv-error);
     color: #fff;
   }
+}
+
+.hv-td {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0;
+  padding: 0.9rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--hv-rule);
+
+  legend { float: left; width: 100%; font-size: 0.75rem; color: var(--hv-muted); font-weight: 600; padding: 0; margin-bottom: 0.1rem; }
+  .hv-help { width: 100%; margin: 0; }
 }
 
 .hv-auction-edit {

@@ -1,6 +1,6 @@
 import { h, s } from './dom';
 import type { Texts } from './i18n';
-import { type Call, type Contract, contract, isBid, isComplete, noteNumbers } from './auction';
+import { type Call, type Contract, contract, illegalCalls, isBid, isComplete, noteNumbers } from './auction';
 import type { Analysis, Par } from './dd';
 import { type Deal, type Hand, type Seat, SEATS, SUITS, dealShape, handSize, hcp, isVulnerable } from './model';
 import type { Play } from 'bridge-play';
@@ -88,12 +88,14 @@ export function auctionTable(deal: Deal, t: Texts): HTMLElement | null {
   const head = AUCTION_SEATS.map((seat) =>
     h('th', { class: isVulnerable(seat, deal.vul) ? 'hv-vul' : '', title: t.seats[seat], 'data-seat': seat, 'aria-label': seat }));
   const numbers = noteNumbers(deal.notes);
+  const illegal = illegalCalls(deal.auction, deal.dealer);
   const rows = auctionRows(deal.auction, deal.dealer, ask).map((row) => h('tr', {}, row.map((cell) => {
     if (!cell) return h('td', {});
     if ('ask' in cell) return h('td', { class: 'hv-ask' }, '?');
     if ('allPass' in cell) return h('td', { colspan: cell.span, class: 'hv-allpass' }, t.allPass);
     const n = numbers.get(cell.index);
-    const call = h('span', { class: `hv-call-text${deal.notes[cell.index]?.alert ? ' hv-alerted' : ''}` }, parts(callParts(cell.call, t)));
+    const bad = illegal.has(cell.index);
+    const call = h('span', { class: `hv-call-text${deal.notes[cell.index]?.alert ? ' hv-alerted' : ''}${bad ? ' hv-illegal' : ''}`, title: bad ? t.illegalCall : null }, parts(callParts(cell.call, t)));
     return h('td', { class: cell.call === 'P' ? 'hv-pass' : null, 'data-index': cell.index },
       call, n ? h('sup', { class: 'hv-note-ref' }, String(n)) : null);
   })));

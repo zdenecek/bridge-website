@@ -25,6 +25,8 @@ export interface Deal {
   /** Alerts and notes, by the index of the call they belong to. */
   notes: Annotation[];
   show: { hcp: boolean; dd: boolean };
+  /** For tournament directors: calls that break the rules of bidding, and revokes in the play. */
+  td: { auction: boolean; revoke: boolean };
   /** A name for the deal from where it was loaded, such as "Problem 3". */
   title?: string;
   /** Set while the deal is shown as a poll. */
@@ -58,6 +60,7 @@ export function emptyDeal(board: number | null = 1): Deal {
     auction: [],
     notes: [],
     show: { hcp: true, dd: true },
+    td: { auction: false, revoke: false },
     poll: null,
   };
 }

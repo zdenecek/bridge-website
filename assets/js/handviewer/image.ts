@@ -1,14 +1,14 @@
 import type { Analysis } from './dd';
 import { AUCTION_SEATS, DD_SEATS, DD_STRAINS, SUIT_GLYPH, asksCall, auctionRows, callParts, contractParts, parParts, strainParts } from './diagram';
 import type { Texts } from './i18n';
-import { noteNumbers } from './auction';
+import { illegalCalls, noteNumbers } from './auction';
 import type { Play } from 'bridge-play';
 import { type Run, defaultQuestion, paragraphs, pollContract, pollDeal, pollMeta, richRuns, trickTable } from './poll';
 import { type Deal, type Hand, type Seat, SEATS, SUITS, dealShape, handSize, hcp, isVulnerable } from './model';
 
 /** The image is always light, so it reads the same pasted anywhere. */
 const C = {
-  card: '#ffffff', edge: '#e1e5e1', ink: '#222222', muted: '#5f6661', rule: '#e3e6e3', alert: '#ffe6a3', question: '#eef5ee', won: '#d9efd4',
+  card: '#ffffff', edge: '#e1e5e1', ink: '#222222', muted: '#5f6661', rule: '#e3e6e3', alert: '#ffe6a3', illegal: '#d93636', question: '#eef5ee', won: '#d9efd4',
   vul: '#d93636', nonvul: '#1a881a',
   S: '#33339b', H: '#ff0000', D: '#ff9b00', C: '#32ad01',
 };
@@ -271,6 +271,7 @@ function draw(ctx: Ctx | null, deal: Deal, t: Texts, measure: Ctx, dd: Analysis 
   ctx.fillStyle = C.rule;
   ctx.fillRect(ax, y, auctionW, 1);
 
+  const illegal = illegalCalls(deal.auction, deal.dealer);
   font(ctx, 500, AF);
   for (const r of rows) {
     x = ax;
@@ -285,6 +286,10 @@ function draw(ctx: Ctx | null, deal: Deal, t: Texts, measure: Ctx, dd: Analysis 
           ctx.fill();
         }
         drawParts(ctx, parts, px, y + AROW / 2, cellData.call === 'P' ? C.muted : C.ink);
+        if (illegal.has(cellData.index)) {
+          ctx.fillStyle = C.illegal;
+          ctx.fillRect(px - 0.1 * AF, y + 0.78 * AROW, pw + 0.2 * AF, Math.max(1.5, 0.08 * AF));
+        }
         const n = numbers.get(cellData.index);
         if (n) {
           font(ctx, 600, 0.6 * AF);
