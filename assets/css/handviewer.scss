@@ -758,6 +758,11 @@ body.hv-body .hv-link {
   &[aria-invalid] { border-color: var(--hv-error); }
 }
 
+.hv-tc-row {
+  input { flex: 1; min-width: 0; }
+  &[hidden] { display: none; }
+}
+
 .hv-load {
   display: flex;
   flex-direction: column;

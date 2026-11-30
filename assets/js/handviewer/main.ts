@@ -3,6 +3,8 @@ import { h } from './dom';
 import { dealImage, pollImage } from './image';
 import { decodePbn, parsePbnFile } from './pbn';
 import { readPhoto } from './photo';
+import { isGoodLuck, loadGoodLuck } from './goodluck';
+import { openTc } from './tc';
 import { type Form, type Poll, defaultPoll, defaultQuestion } from './poll';
 import { ddSolver } from './dd';
 import { type DdView, type PlayView, SUIT_GLYPH, callParts, defendersTurn, diagram, pollView } from './diagram';
@@ -394,7 +396,9 @@ function mount(root: HTMLElement) {
     }
   });
 
-  let boards: Deal[] = [];
+  /** The loaded set of boards; boards of a presentation stay undefined until first shown. */
+  let boards: (Deal | undefined)[] = [];
+  let boardLoader: ((i: number) => Promise<Deal>) | null = null;
   let boardIndex = 0;
   const pbnInfo = h('span', { class: 'hv-help' });
   const fileInput = h('input', { type: 'file', accept: '.pbn,.txt,text/plain', hidden: true });
@@ -405,11 +409,59 @@ function mount(root: HTMLElement) {
     fileInput.value = '';
   });
 
-  function setBoards(list: Deal[], name: string) {
+  function setBoards(list: (Deal | undefined)[], name: string, labels?: string[], loader: typeof boardLoader = null) {
     boards = list;
+    boardLoader = loader;
+    allBtn.hidden = !loader;
     pbnInfo.textContent = t.pbnLoaded(list.length, name);
-    boardSelect.replaceChildren(...list.map((d, i) => h('option', { value: i }, d.title ?? `${t.board} ${d.board ?? i + 1}`)));
+    boardSelect.replaceChildren(...list.map((d, i) => h('option', { value: i }, labels?.[i] ?? d?.title ?? `${t.board} ${d?.board ?? i + 1}`)));
   }
+
+  const tcProxy = root.dataset.presentationProxy ?? '';
+  const tcBtn = h('button', { type: 'button', class: 'hv-btn' }, t.loadTc);
+  const tcInput = h('input', { class: 'hv-input', type: 'url', placeholder: t.tcPlaceholder, autocomplete: 'off', 'aria-label': t.loadTc });
+  const tcGo = h('button', { type: 'button', class: 'hv-btn hv-btn-primary' }, t.tcLoad);
+  const allBtn = h('button', { type: 'button', class: 'hv-btn', hidden: true }, t.tcAll);
+  const tcRow = h('div', { class: 'hv-pbn-line hv-tc-row', hidden: true }, tcInput, tcGo);
+  tcBtn.addEventListener('click', () => {
+    tcRow.hidden = !tcRow.hidden;
+    if (!tcRow.hidden) tcInput.focus();
+  });
+  tcInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tcGo.click(); });
+  tcGo.addEventListener('click', async () => {
+    if (!tcInput.value.trim()) return;
+    tcGo.disabled = true;
+    pbnInfo.textContent = t.tcReading;
+    try {
+      const p = isGoodLuck(tcInput.value)
+        ? await loadGoodLuck(tcInput.value, tcProxy)
+        : await openTc(tcInput.value, tcProxy, t.board);
+      const labels = p.labels.map((l) => l.replace(/#(\d+)$/, `${t.board} $1`).replace(/(\d+)\. kolo/, (_, r) => t.roundLabel(Number(r))));
+      setBoards(p.labels.map(() => undefined), p.name, labels, p.load);
+      pbnInfo.textContent = t.tcLoaded(p.labels.length, p.name);
+      await showBoard(0);
+    } catch {
+      pbnInfo.textContent = t.tcFailed;
+    } finally {
+      tcGo.disabled = false;
+    }
+  });
+  allBtn.addEventListener('click', async () => {
+    const loader = boardLoader;
+    if (!loader) return;
+    allBtn.disabled = true;
+    let done = 0;
+    const missing = boards.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0);
+    const worker = async () => {
+      for (let i = missing.shift(); i !== undefined; i = missing.shift()) {
+        boards[i] = await loader(i).catch(() => undefined);
+        pbnInfo.textContent = t.tcAllProgress(++done, boards.length);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    pbnInfo.textContent = t.tcAllDone(boards.filter(Boolean).length);
+    allBtn.disabled = false;
+  });
 
   const photoUrl = root.dataset.photo ?? '';
   const photoInput = h('input', { type: 'file', accept: 'image/*', hidden: true });
@@ -448,6 +500,7 @@ function mount(root: HTMLElement) {
       next.show = { ...deal.show };
       deal = next;
       boards = [];
+      boardLoader = null;
       play = null;
       selected = null;
       playDeal = toPbn(deal);
@@ -486,8 +539,18 @@ function mount(root: HTMLElement) {
     } catch { /* storage off or file unreadable */ }
   }
 
-  function showBoard(i: number) {
+  async function showBoard(i: number) {
     boardIndex = Math.max(0, Math.min(boards.length - 1, i));
+    const index = boardIndex;
+    if (!boards[index] && boardLoader) {
+      try {
+        boards[index] = await boardLoader(index);
+      } catch {
+        pbnInfo.textContent = t.tcBoardFailed;
+        return;
+      }
+      if (index !== boardIndex) return;
+    }
     const show = deal.show;
     deal = structuredClone(boards[boardIndex]!);
     deal.show = { ...show };
@@ -721,7 +784,8 @@ function mount(root: HTMLElement) {
     h('section', { class: 'hv-editor' },
       pollEditor,
       h('div', { class: 'hv-load' },
-        h('div', { class: 'hv-buttons' }, loadBtn, fileInput, photoBtn, photoInput),
+        h('div', { class: 'hv-buttons' }, loadBtn, fileInput, photoBtn, photoInput, tcBtn, allBtn),
+        tcRow,
         pbnInfo,
         h('p', { class: 'hv-help' }, photoUrl ? t.loadHelpPhoto : t.loadHelp),
       ),

@@ -33,10 +33,61 @@ function respond(body, status, origin) {
   const headers = { "Content-Type": "application/json", Vary: "Origin" };
   if (allowedOrigin(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type";
   }
   return new Response(body === null ? null : JSON.stringify(body), { status, headers });
+}
+
+/**
+ * Passes on one file of a Tournament Calculator online presentation, for servers that do not let
+ * other sites read them. Only settings.json and the board files p<number>.json, only JSON.
+ */
+async function tournamentCalculator(url, origin) {
+  if (origin && !allowedOrigin(origin)) return respond({ error: "origin not allowed" }, 403, origin);
+  let target;
+  try {
+    target = new URL(url.searchParams.get("url") || "");
+  } catch {
+    return respond({ error: "bad url" }, 400, origin);
+  }
+  if (!/^https?:$/.test(target.protocol) || !/\/(settings|p\d{1,4})\.json$/.test(target.pathname)) {
+    return respond({ error: "only settings.json and p<number>.json of a presentation" }, 400, origin);
+  }
+  try {
+    const res = await fetch(target.toString(), { headers: { Accept: "application/json" }, cf: { cacheTtl: 300 } });
+    const text = await res.text();
+    if (!res.ok || text.length > 2_000_000) return respond({ error: `presentation answered ${res.status}` }, 502, origin);
+    return respond(JSON.parse(text), 200, origin);
+  } catch {
+    return respond({ error: "presentation could not be read" }, 502, origin);
+  }
+}
+
+/**
+ * Passes on one score sheet page (traveller.php) of a GoodLuck presentation made by Giborg, whose
+ * BBO hand viewer links hold the deal. Only that page, returned as text.
+ */
+async function goodLuck(url, origin) {
+  if (origin && !allowedOrigin(origin)) return respond({ error: "origin not allowed" }, 403, origin);
+  let target;
+  try {
+    target = new URL(url.searchParams.get("url") || "");
+  } catch {
+    return respond({ error: "bad url" }, 400, origin);
+  }
+  const p = target.searchParams;
+  if (!/^https?:$/.test(target.protocol) || !/\/traveller\.php$/.test(target.pathname) || !/^\d{1,3}$/.test(p.get("round_number") || "") || !/^\d{1,3}$/.test(p.get("board_number") || "")) {
+    return respond({ error: "only traveller.php of a presentation" }, 400, origin);
+  }
+  try {
+    const res = await fetch(target.toString(), { cf: { cacheTtl: 300 } });
+    const text = await res.text();
+    if (!res.ok || text.length > 1_000_000) return respond({ error: `presentation answered ${res.status}` }, 502, origin);
+    return respond({ html: text }, 200, origin);
+  } catch {
+    return respond({ error: "presentation could not be read" }, 502, origin);
+  }
 }
 
 export default {
@@ -44,6 +95,8 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return respond(null, 204, origin);
+    if (url.pathname === "/tc" && request.method === "GET") return tournamentCalculator(url, origin);
+    if (url.pathname === "/gl" && request.method === "GET") return goodLuck(url, origin);
     if (url.pathname !== "/read" || request.method !== "POST") return respond({ error: "not found" }, 404, origin);
     if (origin && !allowedOrigin(origin)) return respond({ error: "origin not allowed" }, 403, origin);
 
