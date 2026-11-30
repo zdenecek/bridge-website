@@ -379,6 +379,7 @@ body.hv-body .hv-page a:visited {
 .hv-deal-playing .hv-hand { cursor: default; }
 .hv-deal-playing .hv-hand:hover { background: none; }
 
+.hv-view { container-type: inline-size; }
 .hv-card:has(.hv-deal-playing) { font-size: clamp(0.75rem, 3.2vw, 1.4rem); }
 
 .hv-hand.hv-playing {

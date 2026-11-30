@@ -270,8 +270,22 @@ export function pollView(deal: Deal, t: Texts, play: Play | null): HTMLElement {
   );
 }
 
+/**
+ * In play mode each card has a fixed slot, so long suits make the diagram wide. Its width in em is
+ * estimated from the longest suits, and the font shrinks to fit the width of the view.
+ */
+function playFit(deal: Deal): string {
+  const slot = 1.15;
+  // Suit symbol and gap, the slots, and the hand's own padding.
+  const width = (seat: Seat) => 2 + slot * Math.max(1, ...SUITS.map((s) => deal.hands[seat][s].length));
+  // Three columns, the two gaps between them and the card's padding.
+  const need = Math.max(5.5, width('W')) + Math.max(5.8, width('N'), width('S')) + Math.max(6.5, width('E')) + 1.2 + 2.6;
+  return `font-size: min(1em, calc(100cqi / ${need.toFixed(2)}))`;
+}
+
 export function diagram(deal: Deal, t: Texts, dd: DdView | null = null, pv: PlayView | null = null): HTMLElement {
-  return h('div', { class: `hv-deal${pv ? ' hv-deal-playing' : ''}` }, pv ? playBar(pv, t) : null, board(deal, t, dd, pv), auctionTable(deal, t));
+  return h('div', { class: `hv-deal${pv ? ' hv-deal-playing' : ''}`, style: pv ? playFit(deal) : null },
+    pv ? playBar(pv, t) : null, board(deal, t, dd, pv), auctionTable(deal, t));
 }
 
 function board(deal: Deal, t: Texts, dd: DdView | null, pv: PlayView | null): HTMLElement {
