@@ -197,17 +197,18 @@ function draw(ctx: Ctx | null, deal: Deal, t: Texts, measure: Ctx, dd: Analysis 
   drawHand(ctx, deal.hands.E, x3, y2 + (row2 - handH) / 2);
   drawCompass(ctx, deal, x2 + col2 / 2, y2 + row2 / 2);
 
-  const hx = x0 + headerW / 2;
+  const hx = x0 + col1 / 2;
+  const hy = y0 + (row1 - (deal.board ? 1.75 * F : 0) - 0.6 * F) / 2;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   if (deal.board) {
     font(ctx, 700, 1.6 * F);
     ctx.fillStyle = C.ink;
-    ctx.fillText(String(deal.board), hx, y0);
+    ctx.fillText(String(deal.board), hx, hy);
   }
   font(ctx, 400, 0.6 * F);
   ctx.fillStyle = C.muted;
-  ctx.fillText(sub, hx, y0 + (deal.board ? 1.75 * F : 0));
+  ctx.fillText(sub, hx, hy + (deal.board ? 1.75 * F : 0));
 
   font(ctx, 600, 0.6 * F);
   ctx.textBaseline = 'middle';
