@@ -49,13 +49,17 @@ function readHand(value: string): Hand | null {
 /** The model names hands by where they are printed, which it gets right far more often than compass letters. */
 const PLACES: Record<Seat, string> = { N: 'TOP', E: 'RIGHT', S: 'BOTTOM', W: 'LEFT' };
 
-/** With three full hands read, the fourth is every card they do not hold. */
+/** With three full hands read, the fourth, missing or short, gets every card they do not hold. */
 function completeFourth(hands: Record<Seat, Hand>, unread: Seat[]) {
-  if (unread.length !== 1 || SEATS.some((s) => s !== unread[0] && handSize(hands[s]) !== 13)) return;
-  const held = new Set(SEATS.flatMap((s) => SUITS.flatMap((suit) => [...hands[s][suit]].map((r) => suit + r))));
-  if (held.size !== 39) return;
-  const seat = unread.pop()!;
-  for (const suit of SUITS) hands[seat][suit] = sortRanks([...RANKS].filter((r) => !held.has(suit + r)).join(''));
+  const short = SEATS.filter((s) => handSize(hands[s]) !== 13);
+  if (short.length !== 1) return;
+  const seat = short[0]!;
+  const cards = SEATS.flatMap((s) => SUITS.flatMap((suit) => [...hands[s][suit]].map((r) => suit + r)));
+  const held = new Set(cards);
+  if (held.size !== cards.length || handSize(hands[seat]) > 13) return;
+  const others = new Set(SEATS.filter((s) => s !== seat).flatMap((s) => SUITS.flatMap((suit) => [...hands[s][suit]].map((r) => suit + r))));
+  for (const suit of SUITS) hands[seat][suit] = sortRanks([...RANKS].filter((r) => !others.has(suit + r)).join(''));
+  if (unread.includes(seat)) unread.splice(unread.indexOf(seat), 1);
 }
 
 function readBlock(block: string): PhotoDeal {
