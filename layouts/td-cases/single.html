@@ -1,6 +1,10 @@
 {{ define "main" }}
 <a href="{{ .CurrentSection.RelPermalink }}">← {{ .CurrentSection.Title }}</a>
-<article class="tdc-case">
+{{- $worker := resources.Get "js/handviewer/dds-worker.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020" "externals" (slice "node:*")) | resources.Fingerprint "sha512" }}
+{{- $view := resources.Get "js/td-case-view.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020") | resources.Fingerprint "sha512" }}
+<article class="tdc-case" data-dealer="{{ .Params.dealer | default "N" }}" data-vul="{{ .Params.vul | default "None" }}"
+    {{- with .Params.pbn }} data-pbn="{{ . }}" data-worker="{{ $worker.RelPermalink }}"{{ end }}
+    {{- with .Params.contract }} data-contract="{{ . }}"{{ end }}>
     <h1><span class="tdc-id">{{ .Params.case }}</span> {{ .Title }}</h1>
     {{- $bits := slice }}
     {{- with .Params.form }}{{ $bits = $bits | append (humanize .) }}{{ end }}
@@ -16,14 +20,6 @@
         {{- with .Params.my_grade }}<dt>My answer</dt><dd>{{ . }}</dd>{{ end }}
     </dl>
     {{- with .Params.handviewer }}<p><a class="tdc-hv" href="{{ . }}">Open in the hand viewer</a></p>{{ end }}
-    {{- with .Params.pbn }}
-    {{- $worker := resources.Get "js/handviewer/dds-worker.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020" "externals" (slice "node:*")) | resources.Fingerprint "sha512" }}
-    {{- $play := resources.Get "js/td-case-play.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020") | resources.Fingerprint "sha512" }}
-    <div class="tdc-play" id="tdc-play" hidden data-pbn="{{ . }}" data-dealer="{{ $.Params.dealer | default "N" }}" data-vul="{{ $.Params.vul | default "None" }}"{{ with $.Params.contract }} data-contract="{{ . }}"{{ end }} data-worker="{{ $worker.RelPermalink }}">
-        <button type="button" class="tdc-kind">Play double dummy</button>
-    </div>
-    <script type="module" src="{{ $play.RelPermalink }}" integrity="{{ $play.Data.Integrity }}"></script>
-    {{- end }}
     {{ .Content }}
     {{- with .Params.similar }}
     <h2>Similar cases</h2>
@@ -35,4 +31,5 @@
     </ul>
     {{- end }}
 </article>
+<script type="module" src="{{ $view.RelPermalink }}" integrity="{{ $view.Data.Integrity }}"></script>
 {{ end }}

@@ -132,16 +132,31 @@ body[a="dark"] {
   overflow-x: auto;
 }
 
-.tdc-play {
-  margin: 0.75rem 0 1.5rem;
+@import "handviewer";
 
-  bridge-play {
-    margin-top: 0.5rem;
-    padding: 0.75rem;
-    box-sizing: border-box;
-    border-radius: 6px;
-    background: #fff;
-    color: #222;
-    font: 16px/1.4 Verdana, sans-serif;
-  }
+.tdc-case .hv-card {
+  margin: 0.5rem 0 1rem;
+  font-family: 'Lexend', Verdana, sans-serif;
+  font-size: clamp(0.9rem, 3.6vw, 1.15rem);
+}
+
+.tdc-case .hv-hand {
+  cursor: default;
+
+  &:hover { background: none; }
+}
+
+.tdc-case .hv-card:has(bridge-play) {
+  font-size: clamp(0.75rem, 3.2vw, 1.15rem);
+}
+
+.tdc-play-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.5rem 0 1.5rem;
+}
+
+.tdc-play-toggle {
+  font-family: 'Lexend', Verdana, sans-serif;
+  font-size: 0.9rem;
 }
