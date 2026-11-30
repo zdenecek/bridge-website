@@ -105,30 +105,6 @@ function key(deal: Deal) {
   return [deal.board, deal.dealer, deal.vul, toPbn(deal), formatAuction(deal.auction, deal.notes), deal.show.hcp, deal.show.dd, JSON.stringify(deal.poll)].join('|');
 }
 
-function setupTheme(t: ReturnType<typeof texts>) {
-  const button = document.getElementById('hv-theme');
-  if (!button) return;
-  const media = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => {
-    const a = document.body.getAttribute('a');
-    return a === 'dark' || (a !== 'light' && media.matches);
-  };
-  const show = () => {
-    const dark = isDark();
-    button.textContent = dark ? '☀' : '☾';
-    button.title = dark ? t.themeLight : t.themeDark;
-    button.setAttribute('aria-label', button.title);
-  };
-  button.addEventListener('click', () => {
-    const next = isDark() ? 'light' : 'dark';
-    document.body.setAttribute('a', next);
-    try { localStorage.setItem('hv-theme', next); } catch { /* private mode */ }
-    show();
-  });
-  media.addEventListener('change', show);
-  show();
-}
-
 async function copy(text: string, button: HTMLButtonElement, done: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -926,7 +902,6 @@ function mount(root: HTMLElement) {
     }
   });
 
-  setupTheme(t);
   restoreFile();
   refresh();
 }

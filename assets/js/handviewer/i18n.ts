@@ -111,8 +111,6 @@ const cs = {
   downloadImage: 'Stáhnout PNG',
   imageCopied: 'Obrázek zkopírován',
   imageSaved: 'Obrázek stažen',
-  themeDark: 'Tmavý vzhled',
-  themeLight: 'Světlý vzhled',
   ddTitle: 'Počet zdvihů s otevřenými kartami (double dummy)',
   ddFailed: 'Analýzu se nepodařilo spočítat.',
   error: (e: HandError) => {
@@ -236,8 +234,6 @@ const en: typeof cs = {
   downloadImage: 'Download PNG',
   imageCopied: 'Image copied',
   imageSaved: 'Image downloaded',
-  themeDark: 'Dark mode',
-  themeLight: 'Light mode',
   ddTitle: 'Double dummy tricks',
   ddFailed: 'The analysis could not be computed.',
   error: (e) => {

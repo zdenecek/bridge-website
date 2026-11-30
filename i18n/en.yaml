@@ -88,3 +88,9 @@ guide-notes-general:
 
 guide-open:
   other: 'Open in context'
+
+theme-dark:
+  other: 'Dark mode'
+
+theme-light:
+  other: 'Light mode'

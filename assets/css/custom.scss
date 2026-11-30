@@ -43,8 +43,32 @@
     }
   }
 
-  #language-switcher {
+  .theme-toggle {
+    width: 1.9em;
+    height: 1.9em;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid $--secondary-text-color;
+    background: none;
+    color: $--primary-text-color;
+    font: inherit;
+    font-size: 0.9em;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover { border-color: $--link-color; color: $--link-color; }
+  }
+
+  #site-tools {
     float: right;
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin-left: 1em;
+  }
+
+  #language-switcher {
+    float: none;
     display: flex;
     gap: 0.4em;
     align-items: baseline;
@@ -280,6 +304,21 @@ body[a="light"] {
   display: block;
   margin-top: 0.6rem;
   font-size: 0.9em;
+}
+
+.home-more-group {
+  margin-top: 0.2rem;
+  font-size: 0.8em;
+}
+
+.home-live {
+  font-size: 0.75em;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0.05em 0.45em;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.8;
 }
 
 h2.home-part {

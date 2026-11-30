@@ -1,0 +1,21 @@
+{{- /* The language switch, where the page has a translation, and the light/dark switch on every page. */ -}}
+<div id="site-tools">
+    {{- if not (and (in (slice "laws" "guide") .Type) (ne site.Language.Lang "cs")) }}{{ partial "language_switcher.html" . }}{{ end }}
+    <button type="button" id="theme-toggle" class="theme-toggle" data-dark="{{ i18n "theme-dark" }}" data-light="{{ i18n "theme-light" }}"></button>
+</div>
+<script>
+(function () {
+    var b = document.getElementById('theme-toggle');
+    var m = matchMedia('(prefers-color-scheme: dark)');
+    function dark() { var a = document.body.getAttribute('a'); return a === 'dark' || (a !== 'light' && m.matches); }
+    function show() { var d = dark(); b.textContent = d ? '☀' : '☾'; b.title = d ? b.dataset.light : b.dataset.dark; b.setAttribute('aria-label', b.title); }
+    b.addEventListener('click', function () {
+        var next = dark() ? 'light' : 'dark';
+        document.body.setAttribute('a', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        show();
+    });
+    m.addEventListener('change', show);
+    show();
+})();
+</script>

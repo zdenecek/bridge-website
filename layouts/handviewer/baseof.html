@@ -7,12 +7,11 @@
     {{- $css := resources.Get "css/handviewer.scss" | css.Sass (dict "outputStyle" "compressed") | resources.Fingerprint "sha512" }}
     <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
     <body class="hv-body" a="{{ $.Site.Params.theme_config.appearance | default "auto" }}">
-        <script>try { var t = localStorage.getItem('hv-theme'); if (t) document.body.setAttribute('a', t); } catch (e) {}</script>
+        {{- partial "theme_init.html" . }}
         <main class="hv-page" aria-label="Content">
             <nav class="hv-top">
                 <span class="hv-back">{{ partial "back_link.html" . }}</span>
-                {{- partial "language_switcher.html" . -}}
-                <button type="button" id="hv-theme" class="hv-theme"></button>
+                {{- partial "site_tools.html" . -}}
             </nav>
             {{- block "main" . }}{{- end }}
         </main>

@@ -2,12 +2,13 @@
 <html lang="{{ $.Site.LanguageCode }}">
     {{- partial "head.html" . -}}
     <body a="{{ $.Site.Params.theme_config.appearance | default "auto" }}">
+        {{- partial "theme_init.html" . }}
         <main class="page-content" aria-label="Content">
 
 
 
             <div class="w{{ if .IsHome }} w-home{{ end }}">
-                {{- partial "language_switcher.html" . -}}
+                {{- partial "site_tools.html" . -}}
                 {{- block "main" . }}{{- end }}
             </div>
 

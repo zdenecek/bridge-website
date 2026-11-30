@@ -91,3 +91,9 @@ guide-notes-english:
 
 guide-open:
   other: 'Otevřít v souvislostech'
+
+theme-dark:
+  other: 'Tmavý vzhled'
+
+theme-light:
+  other: 'Světlý vzhled'
