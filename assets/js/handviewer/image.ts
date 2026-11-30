@@ -157,8 +157,8 @@ function draw(ctx: Ctx | null, deal: Deal, t: Texts, measure: Ctx, dd: Analysis 
   const NF = 0.68 * F;
   const NROW = 1.45 * NF;
   font(m, 400, NF);
-  const noteLines = [...numbers].map(([i, n]) => ({ n: String(n), text: deal.notes[i]!.note! }));
-  const notesW = Math.max(0, ...noteLines.map((l) => m.measureText(l.text).width + 1.2 * NF));
+  const noteLines = [...numbers].map(([i, n]) => ({ n: String(n), parts: richRuns(deal.notes[i]!.note!) }));
+  const notesW = Math.max(0, ...noteLines.map((l) => partsWidth(m, l.parts) + 1.2 * NF));
   const notesH = noteLines.length ? 0.4 * F + noteLines.length * NROW : 0;
   for (const r of rows) {
     const c = r.findIndex((cell) => cell && 'allPass' in cell);
@@ -318,7 +318,7 @@ function draw(ctx: Ctx | null, deal: Deal, t: Texts, measure: Ctx, dd: Analysis 
       ctx.fillText(line.n, nx, y + NROW * 0.4);
       font(ctx, 400, NF);
       ctx.fillStyle = C.ink;
-      ctx.fillText(line.text, nx + 1.2 * NF, y + NROW / 2);
+      drawParts(ctx, line.parts, nx + 1.2 * NF, y + NROW / 2);
       y += NROW;
     }
   }

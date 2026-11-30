@@ -181,7 +181,7 @@ function auctionTable(deal: Deal, t: Texts): HTMLElement | null {
       call, n ? h('sup', { class: 'hv-note-ref' }, String(n)) : null);
   })));
   const result = contractParts(deal, t);
-  const footnotes = [...numbers].map(([i, n]) => h('li', { 'data-index': i }, h('sup', {}, String(n)), ' ', deal.notes[i]!.note!));
+  const footnotes = [...numbers].map(([i, n]) => h('li', { 'data-index': i }, h('sup', {}, String(n)), ' ', runs(richRuns(deal.notes[i]!.note!))));
   return h('div', { class: 'hv-auction-wrap' },
     h('table', { class: 'hv-auction', 'aria-label': t.auction }, h('thead', {}, h('tr', {}, head)), h('tbody', {}, rows)),
     footnotes.length ? h('ol', { class: 'hv-notes' }, footnotes) : null,
