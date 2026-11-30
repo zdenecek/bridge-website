@@ -4,4 +4,22 @@ RewriteRule ^software/tc-to-matrika/?$ /apps/tc-to-matrika?lang=en [R=301,L]
 RewriteRule ^tc-freq/?$ /apps/tc-to-frequencies?lang=en [R=301,L]
 RewriteRule ^software/table-number-generator/?$ /apps/table-cones/?lang=en [R=301,L]
 
+# BK Praha tournaments moved to vysledky.bkpraha.cz
+RewriteRule ^bkp-tournaments/group\-b\-spring\-2023/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-jaro-2023 [R=301,L]
+RewriteRule ^bkp-tournaments/group\-b\-autumn\-2023/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-podzim-2023 [R=301,L]
+RewriteRule ^bkp-tournaments/prague\-bridge\-league\-autumn\-2023/?$ https://www.bridgebase.6f.sk/results/AK/2023/PL23P/start.php [R=301,L]
+RewriteRule ^bkp-tournaments/group\-b\-spring\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-jaro-2024 [R=301,L]
+RewriteRule ^bkp-tournaments/prague\-bridge\-league\-spring\-2024/?$ https://bridge.zdenektomis.eu/vysledky/2024/pbl-jaro/ [R=301,L]
+RewriteRule ^bkp-tournaments/group\-a\-summer\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-a-leto-2024 [R=301,L]
+RewriteRule ^bkp-tournaments/2024\-09\-18\-swiss\-groups\-fall\-2024/?$ https://vysledky.bkpraha.cz/prezentace/2024/svycarska-skupinovka-podzim/ [R=301,L]
+RewriteRule ^bkp-tournaments/2024\-09\-23\-group\-a\-fall\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-a-podzim-2024 [R=301,L]
+RewriteRule ^bkp-tournaments/2024\-09\-23\-group\-b\-fall\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-podzim-2024 [R=301,L]
+RewriteRule ^bkp-tournaments/2024\-09\-30\-prague\-bridge\-league\-2024\-25/?$ https://vysledky.bkpraha.cz/prezentace/2024/prazska-bridzova-liga/ [R=301,L]
+RewriteRule ^bkp-tournaments/2024\-11\-24\-group\-a\-winter\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-a-zima-2024 [R=301,L]
+RewriteRule ^bkp-tournaments/2024\-11\-27\-swiss\-groups\-winter\-2024/?$ https://vysledky.bkpraha.cz/prezentace/2024/svycarska-skupinovka-zima/ [R=301,L]
+RewriteRule ^bkp-tournaments/results\-bavlnka\-2024/?$ https://bridge.zdenektomis.eu/vysledky/2024/BKP/en.php [R=301,L]
+RewriteRule ^bkp-tournaments/2025\-12\-01\-results\-bavlnka\-2025/?$ https://bridge.zdenektomis.eu/vysledky/2025/bkp-bavlnka/en.php [R=301,L]
+RewriteRule ^bkp-tournaments/2026\-12\-01\-results\-bavlnka\-2026/?$ https://bridge.zdenektomis.eu/vysledky/2026/bkp-bavlnka/en.php [R=301,L]
+RewriteRule ^bkp-tournaments(/.*)?$ https://vysledky.bkpraha.cz/vysledky [R=301,L]
+
 ErrorDocument 404 /en/404.html

@@ -14,9 +14,10 @@
         <h2>{{ .title }}</h2>
         {{- range .groups }}
         {{- $list := partial "home/pages.html" (dict "section" .section "limit" .limit "dates" "after") }}
-        {{- if $list }}
+        {{- if or $list .live }}
         <div class="home-sub">{{ .title }}</div>
-        <ul>{{ $list }}</ul>
+        <ul{{ with .live }} data-live="{{ . }}"{{ end }} data-limit="{{ .limit | default 2 }}">{{ $list }}</ul>
+        {{- with .more }}<span class="home-more home-more-group">{{ partial "home/link.html" . }} →</span>{{ end }}
         {{- end }}
         {{- end }}
         {{- with .more }}<span class="home-more">{{ partial "home/link.html" . }} →</span>{{ end }}
@@ -91,4 +92,6 @@
     {{- end }}
 </div>
 {{- end }}
+{{- $js := resources.Get "js/home.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha512" }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{ end }}

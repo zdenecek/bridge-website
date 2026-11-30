@@ -4,12 +4,15 @@ tournaments:
     - title: Republikové
       section: turnaje
       limit: 3
+      more:
+        title: všechny republikové turnaje
+        page: /turnaje
     - title: V BK Praha
-      section: turnaje-v-bk-praha
       limit: 2
-  more:
-    title: všechny turnaje
-    page: /turnaje
+      live: bkpraha
+      more:
+        title: všechny výsledky BK Praha
+        url: https://vysledky.bkpraha.cz/vysledky
 
 articles:
   title: Články

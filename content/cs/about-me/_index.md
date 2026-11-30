@@ -103,7 +103,7 @@ Pro výsledky v Česku se podívejte na [Matriku Českého bridžového svazu](h
 
 Bridžové turnaje řídím od roku 2021.
 
-V sekci [turnaje](/tournaments) naleznete seznam národních turnajů, kterých jsem se zúčastnil jako rozhodčí, a sekci [turnaje v Pražském bridžovém klubu](/bkp-tournaments) pro seznam turnajů v Pražském bridžovém klubu, které jsem řídil.
+V sekci [turnaje](/turnaje) naleznete seznam národních turnajů, kterých jsem se zúčastnil jako rozhodčí. Výsledky turnajů v Pražském bridžovém klubu jsou na [vysledky.bkpraha.cz](https://vysledky.bkpraha.cz/vysledky).
 
 
 ### Havířovská BRidžová Akademie 

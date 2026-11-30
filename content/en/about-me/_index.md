@@ -107,8 +107,8 @@ For results in Czechia, see the [Czech Bridge Federation Matrika database](https
 
 I have been directing bridge tournaments since 2021. 
 
-See the [tournaments](/en/tournaments) section for a list of national tournaments in Czechia, where I took part as a TD, and
-the [tournaments in the Prague bridge club](/en/bkp-tournaments) section for a list of tournaments in the Prague bridge club, which I directed or took part in.
+See the [tournaments](/en/tournaments) section for a list of national tournaments in Czechia, where I took part as a TD.
+Results of the tournaments in the Prague bridge club are at [vysledky.bkpraha.cz](https://vysledky.bkpraha.cz/vysledky).
 
 
 ### HABRA - where I grew up

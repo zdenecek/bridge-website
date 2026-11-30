@@ -4,12 +4,15 @@ tournaments:
     - title: National
       section: tournaments
       limit: 3
+      more:
+        title: all national tournaments
+        page: /tournaments
     - title: Prague Bridge Club
-      section: bkp-tournaments
       limit: 2
-  more:
-    title: all tournaments
-    page: /tournaments
+      live: bkpraha
+      more:
+        title: all Prague Bridge Club results
+        url: https://vysledky.bkpraha.cz/vysledky
 
 articles:
   title: For players

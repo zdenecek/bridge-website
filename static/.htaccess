@@ -8,6 +8,24 @@ RewriteRule ^tc-matrika/?$ /apps/tc-to-matrika?lang=cs [R=301,L]
 RewriteRule ^tc-freq/?$ /apps/tc-to-frequencies?lang=cs [R=301,L]
 RewriteRule ^td-stuff/generator-cisel-stolu/?$ /apps/table-cones/?lang=cs [R=301,L]
 
+# BK Praha tournaments moved to vysledky.bkpraha.cz
+RewriteRule ^turnaje-v-bk-praha/skupinova\-b\-jaro\-2023/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-jaro-2023 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/prazska\-bridzova\-liga\-podzim\-2023/?$ https://www.bridgebase.6f.sk/results/AK/2023/PL23P/start.php [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/skupinova\-b\-podzim\-2023/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-podzim-2023 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/prazska\-bridzova\-liga\-jaro\-2024/?$ https://bridge.zdenektomis.eu/vysledky/2024/pbl-jaro/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/skupinova\-b\-jaro\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-jaro-2024 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/skupinova\-a\-leto\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-a-leto-2024 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2024\-09\-18\-svycarska\-skupinovka\-podzim\-2024/?$ https://vysledky.bkpraha.cz/prezentace/2024/svycarska-skupinovka-podzim/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2024\-09\-23\-skupinova\-a\-podzim\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-a-podzim-2024 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2024\-09\-25\-skupinova\-b\-podzim\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-b-podzim-2024 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2024\-09\-30\-prazska\-bridzova\-liga\-2024\-25/?$ https://vysledky.bkpraha.cz/prezentace/2024/prazska-bridzova-liga/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2024\-11\-24\-skupinova\-a\-zima\-2024/?$ https://vysledky.bkpraha.cz/tournament/skupinova-a-zima-2024 [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2024\-11\-27\-svycarska\-skupinovka\-zima\-2024/?$ https://vysledky.bkpraha.cz/prezentace/2024/svycarska-skupinovka-zima/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/bavlnky\-2024/?$ https://bridge.zdenektomis.eu/vysledky/2024/BKP/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2025\-12\-01\-vysledky\-bavlnek\-2025/?$ https://bridge.zdenektomis.eu/vysledky/2025/bkp-bavlnka/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha/2026\-12\-01\-vysledky\-bavlnek\-2026/?$ https://bridge.zdenektomis.eu/vysledky/2026/bkp-bavlnka/ [R=301,L]
+RewriteRule ^turnaje-v-bk-praha(/.*)?$ https://vysledky.bkpraha.cz/vysledky [R=301,L]
+
 # Attempt to serve .php files if the requested file doesn't exist
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
