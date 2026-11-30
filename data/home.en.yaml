@@ -15,7 +15,7 @@ articles:
   title: For players
   extra:
     - title: "Hand viewer: diagrams, double dummy, play and polls"
-      page: /handviewer
+      page: /software/hand-viewer
     - title: Fools bidding system and agreements
       url: /fools/
 

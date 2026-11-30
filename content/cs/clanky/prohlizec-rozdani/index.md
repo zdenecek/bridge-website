@@ -1,12 +1,13 @@
 ---
 title: Prohlížeč rozdání
 date: 2026-11-30
+translationKey: handviewer-article
 description: Rozdání jako přehledný diagram, s double dummy analýzou, sehrávkou a anketami
 ---
 
 Na stránce [Prohlížeč rozdání](/handviewer/) si můžete zobrazit libovolné rozdání jako přehledný diagram, stejný jako ve výsledcích Bridžového klubu Praha. Hodí se na rozbor po turnaji, na sdílení zajímavých rozdání i na ankety.
 
-![diagram rozdání s double dummy tabulkou a dražbou](diagram.png)
+<img src="diagram.png" alt="diagram rozdání s double dummy tabulkou a dražbou" style="display:block;width:50%;min-width:min(100%,280px);margin:1.5em auto">
 
 Rozdání můžete načíst několika způsoby:
 
