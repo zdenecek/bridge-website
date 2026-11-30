@@ -46,6 +46,9 @@ td:
     - page: /handviewer
       title: Hand viewer
       desc: diagram, double dummy, play and polls
+    - page: /td-cases
+      title: TD case database
+      desc: solved cases with deals and rulings, search by meaning
     - url: /apps/tc-to-matrika?lang=en
       title: Tournament Calculator to Matrika ČBS
       desc: upload a Tournament Calculator tournament to the Czech results database

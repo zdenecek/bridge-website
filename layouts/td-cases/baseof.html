@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.LanguageCode }}">
+    {{- partial "head.html" . -}}
+    {{- $css := resources.Get "css/td-cases.scss" | css.Sass (dict "outputStyle" "compressed") | resources.Fingerprint "sha512" }}
+    <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
+    <body a="{{ $.Site.Params.theme_config.appearance | default "auto" }}">
+        {{- partial "theme_init.html" . }}
+        <main class="page-content" aria-label="Content">
+            <div class="w tdc">
+                {{- partial "site_tools.html" . -}}
+                {{- block "main" . }}{{- end }}
+            </div>
+        </main>
+        {{- if .IsSection }}
+        {{- $js := resources.Get "js/td-cases.js" | js.Build (dict "minify" true) | resources.Fingerprint "sha512" }}
+        <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+        {{- end }}
+    </body>
+</html>

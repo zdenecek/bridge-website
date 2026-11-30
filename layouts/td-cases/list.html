@@ -1,0 +1,36 @@
+{{ define "main" }}
+{{ partial "back_link.html" . }}
+<h1>{{ .Title }}</h1>
+{{ .Content }}
+
+<div class="tdc-search">
+    <input type="search" id="tdc-q" autocomplete="off" spellcheck="false"
+           placeholder="Describe the situation, or type a law or case number"
+           aria-label="Search cases" data-index="{{ .RelPermalink }}index.json"
+           {{- with site.Params.lawsEmbed }} data-embed="{{ . }}"{{ end }}>
+    <div class="tdc-filters" role="group" aria-label="Filter by kind">
+        <button type="button" class="tdc-kind" data-kind="" aria-pressed="true">All</button>
+        <button type="button" class="tdc-kind" data-kind="test" aria-pressed="false">Tests</button>
+        <button type="button" class="tdc-kind" data-kind="consultation" aria-pressed="false">Consultations</button>
+        <button type="button" class="tdc-kind" data-kind="material" aria-pressed="false">Material</button>
+    </div>
+    <p class="tdc-status" id="tdc-status" aria-live="polite"></p>
+</div>
+
+{{- $order := slice "test" "consultation" "material" }}
+<ol class="tdc-list" id="tdc-list">
+{{- range $k := $order }}
+{{- range sort (where $.Pages "Params.kind" $k) "Params.case" }}
+{{- $p := . }}
+    <li class="tdc-item" data-id="{{ .Params.case }}" data-kind="{{ .Params.kind }}" data-weight="{{ .Weight }}">
+        <a class="tdc-title" href="{{ .RelPermalink }}"><span class="tdc-id">{{ .Params.case }}</span> {{ .Title }}</a>
+        <div class="tdc-meta">
+            {{- with .Params.laws }}<span class="tdc-laws">Law {{ delimit . ", " }}</span>{{ end }}
+            {{- with .Params.topics }}<span class="tdc-topics">{{ delimit . " · " }}</span>{{ end }}
+        </div>
+        {{- with .Params.ruling }}<p class="tdc-ruling">{{ . }}</p>{{ end }}
+    </li>
+{{- end }}
+{{- end }}
+</ol>
+{{ end }}

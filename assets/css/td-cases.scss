@@ -1,0 +1,133 @@
+:root {
+  --tdc-muted: #666666;
+  --tdc-line: #dddddd;
+  --tdc-accent: #65a9b2;
+  --tdc-chip: #e6f2f3;
+}
+
+@mixin dark {
+  --tdc-muted: #b0b0b0;
+  --tdc-line: #3a3a3a;
+  --tdc-accent: #dcb196;
+  --tdc-chip: #3a332e;
+}
+
+@media (prefers-color-scheme: dark) {
+  body[a="auto"] {
+    @include dark;
+  }
+}
+
+body[a="dark"] {
+  @include dark;
+}
+
+.tdc .tdc-id {
+  font-variant-numeric: tabular-nums;
+  color: var(--tdc-muted);
+  font-weight: normal;
+  margin-right: 0.3em;
+}
+
+.tdc-search {
+  margin: 1.5rem 0 1rem;
+
+  input[type="search"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem 0.75rem;
+    font: inherit;
+    border: 1px solid var(--tdc-line);
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+
+    &:focus {
+      outline: 2px solid var(--tdc-accent);
+      outline-offset: -1px;
+    }
+  }
+}
+
+.tdc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.tdc-kind {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--tdc-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--tdc-chip);
+    border-color: var(--tdc-accent);
+  }
+}
+
+.tdc-status {
+  min-height: 1.2em;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--tdc-muted);
+}
+
+.tdc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tdc-item {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--tdc-line);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.tdc-title {
+  font-weight: 600;
+}
+
+.tdc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--tdc-muted);
+}
+
+.tdc-ruling {
+  margin: 0.3rem 0 0;
+  font-size: 0.95rem;
+}
+
+.tdc-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  margin: 1rem 0;
+  font-size: 0.95rem;
+
+  dt {
+    color: var(--tdc-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.tdc-case pre {
+  overflow-x: auto;
+}

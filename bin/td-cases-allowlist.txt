@@ -1,0 +1,12 @@
+# Capitalised words that are not personal names
+Istanbul
+Beijing
+Warsaw
+European
+Bridgemate
+Bridgemates
+Moodle
+Unauthorised
+Clarified
+Matchpoints
+Contr

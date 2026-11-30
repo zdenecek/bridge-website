@@ -1,0 +1,30 @@
+{{ define "main" }}
+<a href="{{ .CurrentSection.RelPermalink }}">← {{ .CurrentSection.Title }}</a>
+<article class="tdc-case">
+    <h1><span class="tdc-id">{{ .Params.case }}</span> {{ .Title }}</h1>
+    {{- $bits := slice }}
+    {{- with .Params.form }}{{ $bits = $bits | append (humanize .) }}{{ end }}
+    {{- with .Params.dealer }}{{ $bits = $bits | append (print "dealer " .) }}{{ end }}
+    {{- with .Params.vul }}{{ $bits = $bits | append (print "vul " .) }}{{ end }}
+    {{- if .Params.screens }}{{ $bits = $bits | append "screens" }}{{ end }}
+    <dl class="tdc-facts">
+        {{- with $bits }}<dt>Board</dt><dd>{{ delimit . " · " }}</dd>{{ end }}
+        {{- with .Params.laws }}<dt>Laws</dt><dd>{{ partial "td-cases/laws.html" . }}</dd>{{ end }}
+        {{- with .Params.topics }}<dt>Topics</dt><dd>{{ delimit . " · " }}</dd>{{ end }}
+        {{- with .Params.source }}<dt>Source</dt><dd>{{ with $.Params.source_url }}<a href="{{ . }}">{{ $.Params.source }}</a>{{ else }}{{ . }}{{ end }}</dd>{{ end }}
+        {{- if isset .Params "official" }}<dt>Solution</dt><dd>{{ if .Params.official }}official answer key{{ else }}no official answer, group discussion{{ end }}</dd>{{ end }}
+        {{- with .Params.my_grade }}<dt>My answer</dt><dd>{{ . }}</dd>{{ end }}
+    </dl>
+    {{- with .Params.handviewer }}<p><a class="tdc-hv" href="{{ . }}">Open in the hand viewer</a></p>{{ end }}
+    {{ .Content }}
+    {{- with .Params.similar }}
+    <h2>Similar cases</h2>
+    <ul>
+        {{- range . }}
+        {{- $id := . }}
+        {{- with site.GetPage (print "/td-cases/" (lower $id)) }}<li><a href="{{ .RelPermalink }}">{{ $id }} · {{ .Title }}</a></li>{{ else }}<li>{{ $id }}</li>{{ end }}
+        {{- end }}
+    </ul>
+    {{- end }}
+</article>
+{{ end }}

@@ -1,0 +1,5 @@
+{{- $out := slice -}}
+{{- range .Pages -}}
+{{- $out = $out | append (dict "u" .RelPermalink "id" .Params.case "t" .Title "k" .Params.kind "laws" (.Params.laws | default slice) "topics" (.Params.topics | default slice) "ruling" (.Params.ruling | default "") "c" .Content) -}}
+{{- end -}}
+{{- $out | jsonify -}}

@@ -49,6 +49,9 @@ td:
     - page: /handviewer
       title: Prohlížeč rozdání
       desc: diagram, double dummy, sehrávka a ankety
+    - url: /en/td-cases/
+      title: Databáze řešených případů (anglicky)
+      desc: rozdání, rozhodnutí a pravidla, hledání podle významu
     - url: /apps/tc-to-matrika?lang=cs
       title: Převodník Tournament Calculator → matrika
       desc: turnaj z Tournament Calculatoru k nahrání do Matriky ČBS

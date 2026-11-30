@@ -1,0 +1,6 @@
+{{- range $i, $l := . -}}
+{{- $n := index (findRE `^\d+` $l) 0 -}}
+{{- $a := strings.TrimPrefix $n $l -}}
+{{- if $i }}, {{ end -}}
+<a href="/en/laws/{{ $n }}/{{ with $a }}#{{ index (findRE `^[A-Z]\d?` .) 0 }}{{ end }}">{{ $l }}</a>
+{{- end -}}
