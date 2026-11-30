@@ -169,6 +169,20 @@ python3 bin/embed-laws.py https://laws-search.<account>.workers.dev
 
 Without `lawsEmbed` or the vectors files, the search falls back to matching words only.
 
+### Hand viewer photos
+
+The hand viewer can read a deal from a photo or screenshot. The `deal-photo` Cloudflare Worker
+(`workers/deal-photo/`) sends the image to the Workers AI vision model
+`@cf/meta/llama-4-scout-17b-16e-instruct`, on the free daily allowance, and returns the cards
+as text. Deploy it like the laws Worker and put the printed URL plus `/read` into `dealPhoto` in
+`hugo.yaml`. Without `dealPhoto` the photo button is hidden.
+
+```bash
+cd workers/deal-photo
+npm install
+npx wrangler deploy
+```
+
 ## Configuration
 
 - `hugo.yaml` - Main Hugo configuration

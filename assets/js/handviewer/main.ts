@@ -1,6 +1,8 @@
 import { type Call, STRAINS, contract, formatAuction, isLegal, parseAuction } from './auction';
 import { h } from './dom';
 import { dealImage, pollImage } from './image';
+import { decodePbn, parsePbnFile } from './pbn';
+import { parsePhotoText, readPhoto } from './photo';
 import { type Form, type Poll, defaultPoll, defaultQuestion } from './poll';
 import { ddSolver } from './dd';
 import { type DdView, type PlayView, SUIT_GLYPH, callParts, defendersTurn, diagram, pollView } from './diagram';
@@ -392,6 +394,134 @@ function mount(root: HTMLElement) {
     }
   });
 
+  let boards: Deal[] = [];
+  let boardIndex = 0;
+  const pbnInfo = h('span', { class: 'hv-help' });
+  const fileInput = h('input', { type: 'file', accept: '.pbn,.txt,text/plain', hidden: true });
+  const loadBtn = h('button', { type: 'button', class: 'hv-btn' }, t.loadPbn);
+  loadBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files?.[0]) loadFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  function setBoards(list: Deal[], name: string) {
+    boards = list;
+    pbnInfo.textContent = t.pbnLoaded(list.length, name);
+    boardSelect.replaceChildren(...list.map((d, i) => h('option', { value: i }, `${t.board} ${d.board ?? i + 1}`)));
+  }
+
+  const photoUrl = root.dataset.photo ?? '';
+  const photoInput = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const photoBtn = h('button', { type: 'button', class: 'hv-btn' }, t.loadPhoto);
+  photoBtn.hidden = !photoUrl;
+  photoBtn.addEventListener('click', () => photoInput.click());
+  photoInput.addEventListener('change', () => {
+    if (photoInput.files?.[0]) loadPhoto(photoInput.files[0]);
+    photoInput.value = '';
+  });
+
+  async function loadPhoto(file: Blob) {
+    if (!photoUrl || photoBtn.disabled) return;
+    photoBtn.disabled = true;
+    pbnInfo.textContent = t.photoReading;
+    try {
+      const read = parsePhotoText(await readPhoto(photoUrl, file));
+      if (read.unread.length === 4) {
+        pbnInfo.textContent = t.photoNothing;
+        return;
+      }
+      const next = emptyDeal(read.board);
+      next.hands = read.hands;
+      if (!read.board) {
+        if (read.dealer) next.dealer = read.dealer;
+        if (read.vul) next.vul = read.vul;
+      }
+      next.show = { ...deal.show };
+      deal = next;
+      boards = [];
+      play = null;
+      selected = null;
+      playDeal = toPbn(deal);
+      pbnInfo.textContent = t.photoDone(read.unread.join(', '));
+      refresh();
+    } catch {
+      pbnInfo.textContent = t.photoFailed;
+    } finally {
+      photoBtn.disabled = false;
+    }
+  }
+
+  async function loadFile(file: File) {
+    if (file.type.startsWith('image/')) return loadPhoto(file);
+    const text = decodePbn(await file.arrayBuffer());
+    const list = parsePbnFile(text);
+    if (!list.length) {
+      pbnInfo.textContent = t.pbnFileEmpty(file.name);
+      return;
+    }
+    setBoards(list, file.name);
+    try { sessionStorage.setItem('hv-pbn', JSON.stringify({ name: file.name, text })); } catch { /* storage off */ }
+    showBoard(0);
+  }
+
+  /** After a reload, the file loaded in this tab comes back if the board shown is one of its deals. */
+  function restoreFile() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('hv-pbn') ?? 'null') as { name: string; text: string } | null;
+      if (!saved) return;
+      const list = parsePbnFile(saved.text);
+      const i = list.findIndex((d) => toPbn(d) === toPbn(deal));
+      if (i < 0) return;
+      setBoards(list, saved.name);
+      boardIndex = i;
+    } catch { /* storage off or file unreadable */ }
+  }
+
+  function showBoard(i: number) {
+    boardIndex = Math.max(0, Math.min(boards.length - 1, i));
+    const show = deal.show;
+    deal = structuredClone(boards[boardIndex]!);
+    deal.show = { ...show };
+    play = null;
+    selected = null;
+    playDeal = toPbn(deal);
+    refresh();
+  }
+
+  const boardSelect = h('select', { class: 'hv-input', 'aria-label': t.board });
+  boardSelect.addEventListener('change', () => showBoard(Number(boardSelect.value)));
+  const stepBtn = (label: string, step: number, title: string) => {
+    const b = h('button', { type: 'button', class: 'hv-pb-btn', title, 'aria-label': title }, label);
+    b.addEventListener('click', () => showBoard(boardIndex + step));
+    return b;
+  };
+  const prevBoard = stepBtn('‹', -1, t.prevBoard);
+  const nextBoard = stepBtn('›', 1, t.nextBoard);
+  const boardBar = h('div', { class: 'hv-boardbar' }, prevBoard, boardSelect, nextBoard);
+
+  document.addEventListener('dragover', (e) => {
+    if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+  });
+  document.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files[0];
+    if (!file) return;
+    e.preventDefault();
+    loadFile(file);
+  });
+  document.addEventListener('paste', (e) => {
+    const image = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+    if (!image || !photoUrl) return;
+    e.preventDefault();
+    loadPhoto(image);
+  });
+  document.addEventListener('keydown', (e) => {
+    const typing = e.target instanceof Element && e.target.closest('input, textarea, select');
+    if (typing || boards.length < 2 || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'ArrowLeft') showBoard(boardIndex - 1);
+    if (e.key === 'ArrowRight') showBoard(boardIndex + 1);
+  });
+
   const auctionInput = h('input', {
     id: 'hv-auction', class: 'hv-input hv-auction-input', autocomplete: 'off', spellcheck: 'false',
     autocapitalize: 'characters', placeholder: t.auctionPlaceholder, 'aria-describedby': 'hv-auction-err',
@@ -577,11 +707,16 @@ function mount(root: HTMLElement) {
   }
 
   root.replaceChildren(
-    h('section', { class: 'hv-view' }, view,
+    h('section', { class: 'hv-view' }, boardBar, view,
       h('div', { class: 'hv-view-opts' }, hcpToggle.el, ddToggle.el, h('span', { class: 'hv-mode-btns' }, pollBtn, playBtn)),
       status, h('div', { class: 'hv-view-links' }, copyImage, downloadImage, copyLink, solver)),
     h('section', { class: 'hv-editor' },
       pollEditor,
+      h('div', { class: 'hv-load' },
+        h('div', { class: 'hv-buttons' }, loadBtn, fileInput, photoBtn, photoInput),
+        pbnInfo,
+        h('p', { class: 'hv-help' }, photoUrl ? t.loadHelpPhoto : t.loadHelp),
+      ),
       h('div', { class: 'hv-meta' },
         h('label', {}, h('span', {}, t.board), boardInput),
         h('label', {}, h('span', {}, t.dealer), dealerSelect),
@@ -603,12 +738,19 @@ function mount(root: HTMLElement) {
         h('label', { for: 'hv-pbn' }, t.pbn),
         h('div', { class: 'hv-pbn-line' }, pbnInput, pbnCopy),
         pbnError,
+
       ),
       actions,
     ),
   );
 
   function refresh() {
+    boardBar.hidden = boards.length < 2;
+    if (boards.length > 1) {
+      boardSelect.value = String(boardIndex);
+      prevBoard.disabled = boardIndex === 0;
+      nextBoard.disabled = boardIndex === boards.length - 1;
+    }
 
     const focused = document.activeElement;
     if (focused !== boardInput) boardInput.value = deal.board ? String(deal.board) : '';
@@ -708,6 +850,7 @@ function mount(root: HTMLElement) {
   });
 
   setupTheme(t);
+  restoreFile();
   refresh();
 }
 

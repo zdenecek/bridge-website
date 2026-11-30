@@ -4,6 +4,7 @@ defaultContentLanguage: cs
 params:
   debug: false
   lawsEmbed: "https://laws-search.laws-search.workers.dev/embed"
+  dealPhoto: "https://deal-photo.laws-search.workers.dev/read"
 theme: "nostyleplease"
 custom_css: 
   - "css/custom.css"
