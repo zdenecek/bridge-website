@@ -1,6 +1,7 @@
 ---
 title: "Law 12 with cases"
 case: "EBL-05"
+date: 2018-02-20
 category: "material"
 source: "EBL – Law 12 with cases"
 source_url: "https://www.eurobridge.org/wp-content/uploads/2018/02/Law-12-with-cases.pdf"

@@ -13,6 +13,7 @@
     {{- with .Params.vul }}{{ $bits = $bits | append (print "vul " .) }}{{ end }}
     {{- if .Params.screens }}{{ $bits = $bits | append "screens" }}{{ end }}
     <dl class="tdc-facts">
+        {{- if not .Date.IsZero }}<dt>Date</dt><dd>{{ partial "td-cases/when.html" . }}</dd>{{ end }}
         {{- with $bits }}<dt>Board</dt><dd>{{ delimit . " · " }}</dd>{{ end }}
         {{- with .Params.laws }}<dt>Laws</dt><dd>{{ partial "td-cases/laws.html" . }}</dd>{{ end }}
         {{- with .Params.topics }}<dt>Topics</dt><dd>{{ delimit . " · " }}</dd>{{ end }}

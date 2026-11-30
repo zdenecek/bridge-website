@@ -1,6 +1,7 @@
 ---
 title: "Time to plan after quick play from dummy (84 seconds)"
 case: "FOR-01"
+date: 2023-08-20
 category: "material"
 source: "EBU forum"
 source_url: "https://forums.ebu.co.uk/discussion/comment/10377/"

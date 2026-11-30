@@ -78,7 +78,7 @@ async function semanticIds(q) {
     for (let j = 0; j < dim; j++) s += qv[j] * vecs[o + j];
     s /= 127;
     const id = refs[i][0];
-    if (!best.has(id) || best.get(id) < s) best.set(id, s);
+    if (byId.has(id) && (!best.has(id) || best.get(id) < s)) best.set(id, s);
   }
   const scored = [...best].sort((a, b) => b[1] - a[1]);
   const top = scored.length ? scored[0][1] : 0;

@@ -1,6 +1,7 @@
 ---
 title: "Showing a card from a quitted trick"
 case: "FOR-02"
+date: 2009-12-29
 category: "material"
 source: "BBO forum – Which law"
 source_url: "https://forumstest.bridgebase.com/forums/topic/36266-which-law"

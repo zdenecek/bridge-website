@@ -1,6 +1,7 @@
 ---
 title: "A correctly informed player cannot be damaged (Beijing 2008)"
 case: "EBL-01"
+date: 2008-01-01
 category: "material"
 source: "EBL – Misinformation, p. 7"
 source_url: "https://www.eurobridge.org/wp-content/uploads/2017/03/MISINFORMATION.pdf"

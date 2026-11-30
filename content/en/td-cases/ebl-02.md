@@ -1,12 +1,13 @@
 ---
 title: "Objection to a claim depending on when it comes (Warsaw 2025, board 4)"
 case: "EBL-02"
+date: 2025-01-01
 category: "material"
 source: "EBL – Warsaw 2025 simulations"
 source_url: "https://www.eurobridge.org/wp-content/uploads/2026/05/Simulations_Warsaw_2025_ver_09.pdf"
 laws: ["69A", "69B2", "70", "71"]
 topics: ["claim", "acquiescence"]
-similar: ["K-6", "VT-04"]
+similar: ["K-6"]
 weight: 2
 ---
 

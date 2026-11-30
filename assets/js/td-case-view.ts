@@ -76,7 +76,7 @@ if (article) {
     const leader = full ? undefined : (endingLead as Seat | undefined);
     if (!worker || !sameSize(hands) || (!full && !leader)) continue;
 
-    const toggle = h('button', { type: 'button', class: 'hv-play-toggle tdc-play-toggle' }, full ? 'Play double dummy' : 'Play the ending double dummy');
+    const toggle = h('button', { type: 'button', class: 'tdc-play-toggle' }, full ? 'Play double dummy' : 'Play the ending double dummy');
     card.after(h('div', { class: 'tdc-play-bar' }, toggle));
     toggle.addEventListener('click', () => {
       defineBridgePlay();

@@ -25,6 +25,7 @@
     <li class="tdc-item" data-id="{{ .Params.case }}" data-kind="{{ .Params.category }}" data-weight="{{ .Weight }}">
         <a class="tdc-title" href="{{ .RelPermalink }}"><span class="tdc-id">{{ .Params.case }}</span> {{ .Title }}</a>
         <div class="tdc-meta">
+            {{- if not .Date.IsZero }}<span class="tdc-date">{{ partial "td-cases/when.html" . }}</span>{{ end }}
             {{- with .Params.laws }}<span class="tdc-laws">Law {{ delimit . ", " }}</span>{{ end }}
             {{- with .Params.topics }}<span class="tdc-topics">{{ delimit . " · " }}</span>{{ end }}
         </div>
