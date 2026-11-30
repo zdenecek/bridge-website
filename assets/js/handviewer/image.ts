@@ -2,7 +2,7 @@ import type { Analysis } from './dd';
 import { AUCTION_SEATS, DD_SEATS, DD_STRAINS, SUIT_GLYPH, asksCall, auctionRows, callParts, contractParts, parParts, strainParts } from './diagram';
 import type { Texts } from './i18n';
 import { noteNumbers } from './auction';
-import type { Play } from './play';
+import type { Play } from 'bridge-play';
 import { type Run, defaultQuestion, paragraphs, pollContract, pollDeal, pollMeta, richRuns, trickTable } from './poll';
 import { type Deal, type Hand, type Seat, SEATS, SUITS, dealShape, handSize, hcp, isVulnerable } from './model';
 

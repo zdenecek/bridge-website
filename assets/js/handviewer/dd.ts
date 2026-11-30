@@ -1,7 +1,6 @@
 import { connectDdsWorker } from 'bridge-dds-wasm/client';
 import type { DdTable, Par } from 'bridge-dds-wasm';
 import { type Deal, toPbn } from './model';
-import { type Play, type Position, sideOf, startPbn } from './play';
 
 export type { DdTable, Par };
 export interface Analysis { table: DdTable; par: Par }
@@ -13,7 +12,6 @@ export function ddSolver(workerUrl: string) {
   let client: Client | null = null;
   const connect = () => (client ??= connectDdsWorker(new Worker(workerUrl, { type: 'module' })));
   const tables = new Map<string, Analysis>();
-  const plays = new Map<string, Map<string, number>>();
 
   /** Table and par; null when a newer request came in meanwhile. */
   let latest = '';
@@ -27,21 +25,5 @@ export function ddSolver(workerUrl: string) {
     return key === latest ? result : null;
   }
 
-  /** Total tricks the side to play ends with after each card it may play now. */
-  async function cardValues(play: Play, pos: Position): Promise<Map<string, number>> {
-    const key = `${startPbn(pos)}|${play.contract.strain}|${pos.leader}|${pos.trick.join('')}`;
-    let values = plays.get(key);
-    if (!values) {
-      const { cards } = await connect().solveBoard(startPbn(pos), {
-        trump: play.contract.strain, leader: pos.leader, trick: pos.trick as never, solutions: 3,
-      });
-      values = new Map();
-      for (const c of cards) for (const card of [c.card, ...c.equals]) values.set(card, c.tricks);
-      plays.set(key, values);
-    }
-    const won = pos.won[sideOf(pos.next!)];
-    return new Map([...values].map(([card, n]) => [card, n + won]));
-  }
-
-  return { analyse, cardValues };
+  return { analyse, client: connect };
 }

@@ -3,27 +3,8 @@ import type { Texts } from './i18n';
 import { type Call, type Contract, contract, isBid, isComplete, noteNumbers } from './auction';
 import type { Analysis, Par } from './dd';
 import { type Deal, type Hand, type Seat, SEATS, SUITS, dealShape, handSize, hcp, isVulnerable } from './model';
-import { type Play, type PlayContract, type Position, sideOf, trickSeats } from './play';
+import type { Play } from 'bridge-play';
 import { type Run, defaultQuestion, paragraphs, parseCards, pollContract, pollDeal, pollMeta, richRuns, trickTable } from './poll';
-
-/** What the play mode shows: the contract, the position reached and, once solved, each playable card's value. */
-export interface PlayView {
-  play: Play;
-  pos: Position;
-  values: Map<string, number> | null;
-  /** Declarer's double dummy tricks, to compare with at the end of an auto play. */
-  ddTricks?: number;
-}
-
-/** In auto play the defenders' hands can stay hidden until the last card. */
-function hiddenSeat(pv: PlayView, seat: Seat): boolean {
-  return !!pv.play.auto && !!pv.play.hideDefenders && !!pv.pos.next && sideOf(seat) !== sideOf(pv.play.contract.declarer);
-}
-
-/** In auto play the defenders' cards are played for them. */
-export function defendersTurn(pv: PlayView): boolean {
-  return !!pv.pos.next && sideOf(pv.pos.next) !== sideOf(pv.play.contract.declarer);
-}
 
 export const SUIT_GLYPH = { S: '♠', H: '♥', D: '♦', C: '♣' } as const;
 
@@ -49,77 +30,13 @@ export function compass(deal: Deal, t: Texts): SVGElement {
   return svg;
 }
 
-/**
- * In play mode every card sits in a slot of the same width, numbered or not, and each hand keeps
- * the width of its longest suit at the start, so nothing moves as the turn passes or cards go.
- */
-function hand(seat: Seat, cards: Hand, t: Texts, pv: PlayView | null = null, start: Hand = cards, hidden = false): HTMLElement {
-  if (hidden) cards = { S: '', H: '', D: '', C: '' };
+function hand(seat: Seat, cards: Hand, t: Texts): HTMLElement {
   const blank = handSize(cards) === 0;
-  const toPlay = pv?.pos.next === seat;
-  const clickable = toPlay && !(pv.play.auto && defendersTurn(pv));
-  const values = pv?.play.auto ? null : pv?.values;
-  const best = toPlay && values ? Math.max(...[...pv.pos.legal].map((c) => values.get(c) ?? 0)) : 0;
-  const slots = (suit: (typeof SUITS)[number]) => [...cards[suit]].map((rank) => {
-    const card = suit + rank;
-    if (!clickable) return h('span', { class: 'hv-pc' }, rank);
-    const legal = pv!.pos.legal.has(card);
-    const value = legal ? values?.get(card) : undefined;
-    const grade = value === undefined ? '' : ` hv-v${Math.min(2, best - value)}`;
-    return h('button', { type: 'button', class: `hv-pc${grade}`, 'data-card': card, disabled: !legal },
-      rank, value === undefined ? null : h('sub', {}, String(value)));
-  });
-  const longest = Math.max(1, ...SUITS.map((suit) => start[suit].length));
-  const cls = `hv-hand hv-${seat.toLowerCase()}${blank && (!pv || hidden) ? ' hv-blank' : ''}${toPlay ? ' hv-to-play' : ''}${pv ? ' hv-playing' : ''}`;
-  return h('div', { class: cls, 'data-seat': seat, title: t.seats[seat], style: pv ? `--n:${longest}` : null },
+  return h('div', { class: `hv-hand hv-${seat.toLowerCase()}${blank ? ' hv-blank' : ''}`, 'data-seat': seat, title: t.seats[seat] },
     SUITS.map((suit) => [
       h('span', { class: `hv-suit hv-suit-${suit.toLowerCase()}` }, SUIT_GLYPH[suit]),
-      h('span', { class: 'hv-cards' }, pv && !hidden ? (cards[suit] ? slots(suit) : '—') : cards[suit] || (blank ? '' : '—')),
+      h('span', { class: 'hv-cards' }, cards[suit] || (blank ? '' : '—')),
     ]),
-  );
-}
-
-function trickView(pos: Position, deal: Deal, t: Texts): HTMLElement {
-  const showLast = !pos.trick.length && pos.lastTrick;
-  const cards = showLast ? trickSeats(pos.lastTrick!.cards, pos.lastTrick!.leader) : trickSeats(pos.trick, pos.leader);
-  return h('div', { class: `hv-trick${showLast ? ' hv-trick-done' : ''}` },
-    SEATS.map((seat) => {
-      const card = cards[seat];
-      const won = showLast && pos.lastTrick!.winner === seat;
-      return h('span', { class: `hv-tc hv-tc-${seat.toLowerCase()}${won ? ' hv-tc-won' : ''}${pos.next === seat ? ' hv-tc-next' : ''}` },
-        card ? [h('span', { class: `hv-suit-${card[0]!.toLowerCase()}` }, SUIT_GLYPH[card[0] as 'S']), card[1]!] : seat);
-    }),
-  );
-}
-
-export function playContractParts(c: PlayContract, t: Texts): Part[] {
-  return [{ text: c.level ? String(c.level) : '' }, ...strainParts(c.strain, t), { text: ` ${c.declarer}` }];
-}
-
-function playBar(pv: PlayView, t: Texts): HTMLElement {
-  const { pos, play } = pv;
-  const c = play.contract;
-  const declared = pos.won[sideOf(c.declarer)];
-  let state: string;
-  if (pos.next) state = `${t.toPlay}: ${t.seats[pos.next]}`;
-  else if (c.level) {
-    const diff = declared - c.level - 6;
-    state = `${t.playDone}: ${diff === 0 ? '=' : diff > 0 ? `+${diff}` : `−${-diff}`}`;
-  } else state = t.playDone;
-  if (!pos.next && play.auto && pv.ddTricks !== undefined) state += ` · ${t.ddShort} ${pv.ddTricks}`;
-  const act = (name: string, label: string, title: string, disabled = false) =>
-    h('button', { type: 'button', class: 'hv-pb-btn', 'data-act': name, title, 'aria-label': title, disabled }, label);
-  return h('div', { class: 'hv-playbar' },
-    h('span', { class: 'hv-pb-contract', title: t.pickContract }, parts(playContractParts(c, t))),
-    h('span', { class: 'hv-pb-tricks' }, `NS ${pos.won.NS} · EW ${pos.won.EW}`),
-    h('span', { class: 'hv-pb-state' }, state),
-    h('span', { class: 'hv-pb-acts' },
-      h('button', { type: 'button', class: 'hv-pb-auto', 'data-act': 'auto', 'aria-pressed': String(!!play.auto), title: t.autoHelp }, 'Auto'),
-      play.auto ? h('button', { type: 'button', class: 'hv-pb-auto', 'data-act': 'hide', 'aria-pressed': String(!!play.hideDefenders), title: t.hideSideHelp },
-        t.hideSide(sideOf(c.declarer) === 'NS' ? 'EW' : 'NS')) : null,
-      act('undo', '↶', t.undoCard, !play.played.length),
-      act('restart', '⟲', t.restart, !play.played.length),
-      act('close', '✕', t.stopPlay)),
   );
 }
 
@@ -165,7 +82,7 @@ function parts(list: { text: string; suit?: string }[]): Node[] {
   return list.map((p) => (p.suit ? h('span', { class: `hv-suit-${p.suit.toLowerCase()}` }, p.text) : document.createTextNode(p.text)));
 }
 
-function auctionTable(deal: Deal, t: Texts): HTMLElement | null {
+export function auctionTable(deal: Deal, t: Texts): HTMLElement | null {
   const ask = asksCall(deal);
   if (!deal.auction.length && !ask) return null;
   const head = AUCTION_SEATS.map((seat) =>
@@ -218,7 +135,7 @@ export function parParts(par: Par, t: Texts): Part[] {
   return out;
 }
 
-function ddTable(dd: DdView, t: Texts, full: boolean, pick: PlayContract | null = null): HTMLElement {
+function ddTable(dd: DdView, t: Texts, full: boolean): HTMLElement {
   const table = dd.analysis?.table;
   return h('table', { class: `hv-dd${dd.busy ? ' hv-busy' : ''}`, 'aria-label': t.ddTitle, title: t.ddTitle },
     h('thead', {}, h('tr', {}, h('th', {}), DD_STRAINS.map((st) => h('th', {}, parts(strainParts(st, t)))))),
@@ -226,8 +143,7 @@ function ddTable(dd: DdView, t: Texts, full: boolean, pick: PlayContract | null 
       h('th', {}, seat),
       DD_STRAINS.map((st) => {
         const n = table?.[seat][st];
-        const cls = [full && n !== undefined && n >= 7 ? 'hv-makes' : '', pick && pick.declarer === seat && pick.strain === st ? 'hv-picked' : ''].join(' ').trim();
-        return h('td', { class: cls || null, 'data-dd': pick ? `${seat}:${st}` : null }, n === undefined ? '·' : String(n));
+        return h('td', { class: full && n !== undefined && n >= 7 ? 'hv-makes' : null }, n === undefined ? '·' : String(n));
       }),
     ))),
   );
@@ -270,42 +186,27 @@ export function pollView(deal: Deal, t: Texts, play: Play | null): HTMLElement {
   );
 }
 
-/**
- * In play mode each card has a fixed slot, so long suits make the diagram wide. Its width in em is
- * estimated from the longest suits, and the font shrinks to fit the width of the view.
- */
-function playFit(deal: Deal): string {
-  const slot = 1.15;
-  // Suit symbol and gap, the slots, and the hand's own padding.
-  const width = (seat: Seat) => 2 + slot * Math.max(1, ...SUITS.map((s) => deal.hands[seat][s].length));
-  // Three columns, the two gaps between them and the card's padding.
-  const need = Math.max(5.5, width('W')) + Math.max(5.8, width('N'), width('S')) + Math.max(6.5, width('E')) + 1.2 + 2.6;
-  return `font-size: min(1em, calc(100cqi / ${need.toFixed(2)}))`;
+export function diagram(deal: Deal, t: Texts, dd: DdView | null = null): HTMLElement {
+  return h('div', { class: 'hv-deal' }, board(deal, t, dd), auctionTable(deal, t));
 }
 
-export function diagram(deal: Deal, t: Texts, dd: DdView | null = null, pv: PlayView | null = null): HTMLElement {
-  return h('div', { class: `hv-deal${pv ? ' hv-deal-playing' : ''}`, style: pv ? playFit(deal) : null },
-    pv ? playBar(pv, t) : null, board(deal, t, dd, pv), auctionTable(deal, t));
-}
-
-function board(deal: Deal, t: Texts, dd: DdView | null, pv: PlayView | null): HTMLElement {
+function board(deal: Deal, t: Texts, dd: DdView | null): HTMLElement {
   const shape = dealShape(deal);
   const full = shape.kind === 'full';
   const showHcp = deal.show.hcp && shape.kind !== 'ending';
-  const showDd = (deal.show.dd || pv) && dd;
-  const showTrick = pv && (pv.pos.trick.length || pv.pos.lastTrick);
+  const showDd = deal.show.dd && dd;
   const points = SEATS.map((seat) => (handSize(deal.hands[seat]) ? String(hcp(deal.hands[seat])) : ''));
   return h('div', { class: 'hv-board' },
-    SEATS.map((seat) => hand(seat, pv ? pv.pos.hands[seat] : deal.hands[seat], t, pv, deal.hands[seat], !!pv && hiddenSeat(pv, seat))),
+    SEATS.map((seat) => hand(seat, deal.hands[seat], t)),
     h('div', { class: 'hv-header' },
       deal.board ? h('span', { class: 'hv-num' }, String(deal.board)) : null,
       h('span', { class: 'hv-sub' }, `${t.vuls[deal.vul]} / ${deal.dealer}`),
     ),
-    h('div', { class: 'hv-center' }, showTrick ? trickView(pv.pos, deal, t) : compass(deal, t)),
+    h('div', { class: 'hv-center' }, compass(deal, t)),
     showHcp ? h('div', { class: 'hv-hcp', 'aria-label': t.hcp, title: t.hcp },
       SEATS.map((seat, i) => h('span', { class: `hv-hcp-${seat.toLowerCase()}` }, points[i])),
     ) : null,
-    showDd ? h('div', { class: 'hv-dd-wrap' }, ddTable(dd, t, full, pv?.play.contract ?? null)) : null,
+    showDd ? h('div', { class: 'hv-dd-wrap' }, ddTable(dd, t, full)) : null,
     showDd && full && dd.analysis ? h('div', { class: `hv-par${dd.busy ? ' hv-busy' : ''}` }, h('b', {}, 'Par '), parts(parParts(dd.analysis.par, t))) : null,
   );
 }

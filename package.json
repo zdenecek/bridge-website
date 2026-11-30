@@ -2,6 +2,7 @@
   "name": "bridge-zdenektomis-eu",
   "private": true,
   "dependencies": {
-    "bridge-dds-wasm": "github:zdenecek/bridge-dds-wasm#8cd11a9"
+    "bridge-dds-wasm": "github:zdenecek/bridge-dds-wasm#8cd11a9",
+    "bridge-play": "github:zdenecek/bridge-play#6c69e7f766fb240909ec62cde88c97ebe9ab0bb9"
   }
 }

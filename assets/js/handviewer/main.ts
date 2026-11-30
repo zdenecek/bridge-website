@@ -8,8 +8,9 @@ import { isGoodLuck, loadGoodLuck } from './goodluck';
 import { openTc } from './tc';
 import { type Form, type Poll, defaultPoll, defaultQuestion } from './poll';
 import { ddSolver } from './dd';
-import { type DdView, type PlayView, SUIT_GLYPH, callParts, defendersTurn, diagram, pollView } from './diagram';
-import { type Play, type PlayContract, type Strain, contractCode, parseContractCode, position, sideOf } from './play';
+import { type DdView, SUIT_GLYPH, auctionTable, callParts, diagram, pollView } from './diagram';
+import { type Play, type PlayContract, contractCode, parseContractCode } from 'bridge-play';
+import { defineBridgePlay } from 'bridge-play/element';
 import { texts } from './i18n';
 import {
   type Deal, type Seat, RANKS, SEATS, SUITS, VULS, type Vul,
@@ -134,39 +135,18 @@ function mount(root: HTMLElement) {
 
   let play: Play | null = dds ? readPlay() : null;
   let playDeal = toPbn(deal);
-  let playValues: Map<string, number> | null = null;
-  let valuesKey = '';
-
-  function requestValues(pv: PlayView) {
-    const k = `${toPbn(deal)}|${contractCode(pv.play.contract)}|${pv.play.played.join('')}`;
-    if (k === valuesKey) return;
-    valuesKey = k;
-    playValues = null;
-    if (!pv.pos.next || !dds) return;
-    dds.cardValues(pv.play, pv.pos)
-      .then((values) => {
-        if (valuesKey !== k) return;
-        playValues = values;
-        renderView();
-      })
-      .catch(() => (ddStatus.textContent = t.ddFailed));
-  }
-
-  let autoKey = '';
-  /** Plays a defender's best card, the lowest of equal ones, once its values are known. */
-  function autoDefend(pv: PlayView) {
-    if (!pv.play.auto || !defendersTurn(pv) || !playValues || autoKey === valuesKey) return;
-    const k = (autoKey = valuesKey);
-    const values = playValues;
-    const legal = [...pv.pos.legal];
-    const best = Math.max(...legal.map((c) => values.get(c) ?? 0));
-    const card = legal.filter((c) => values.get(c) === best).sort((a, b) => RANKS.indexOf(b[1]!) - RANKS.indexOf(a[1]!))[0]!;
-    setTimeout(() => {
-      if (!play || valuesKey !== k) return;
-      play.played.push(card);
-      refresh();
-    }, 450);
-  }
+  defineBridgePlay();
+  const player = h('bridge-play', {});
+  if (dds) player.solver = dds.client();
+  player.addEventListener('play-change', (e) => {
+    play = (e as CustomEvent<Play>).detail;
+    writeHash(deal, play);
+  });
+  player.addEventListener('close', () => {
+    play = null;
+    refresh();
+  });
+  const playCode = (p: Play | null) => (p ? `${contractCode(p.contract)}${p.played.join('')}${p.auto ? '!' : ''}${p.hideDefenders ? '?' : ''}` : '');
 
   const renderView = () => {
     root.classList.toggle('hv-polling', !!deal.poll);
@@ -175,16 +155,22 @@ function mount(root: HTMLElement) {
       view.replaceChildren(pollView(deal, t, play));
       return;
     }
-    let pv: PlayView | null = null;
-    if (play) {
-      pv = { play, pos: position(deal, play), values: null };
-      requestValues(pv);
-      pv.values = playValues;
-      if (dd?.analysis && !dd.busy) pv.ddTricks = dd.analysis.table[play.contract.declarer][play.contract.strain];
-      autoDefend(pv);
+    if (!play) {
+      view.replaceChildren(diagram(deal, t, dd));
+      if (selected !== null) view.querySelector(`.hv-auction [data-index="${selected}"]`)?.classList.add('hv-selected');
+      return;
     }
-    view.replaceChildren(diagram(deal, t, dd, pv));
-    if (selected !== null) view.querySelector(`.hv-auction [data-index="${selected}"]`)?.classList.add('hv-selected');
+    const table = dd?.analysis && !dd.busy ? dd.analysis.table : null;
+    if (player.table !== table) player.table = table;
+    const shown = player.deal;
+    if (!shown || toPbn({ hands: shown.hands } as Deal) !== toPbn(deal) || shown.dealer !== deal.dealer || shown.vul !== deal.vul || shown.board !== deal.board) {
+      player.deal = { hands: structuredClone(deal.hands), dealer: deal.dealer, vul: deal.vul, board: deal.board };
+    }
+    if (playCode(player.play) !== playCode(play)) player.play = play;
+    const auction = auctionTable(deal, t);
+    if (view.firstElementChild !== player) view.replaceChildren(player);
+    view.querySelector(':scope > .hv-auction-wrap')?.remove();
+    if (auction) view.append(auction);
   };
 
   function defaultContract(): PlayContract {
@@ -659,27 +645,6 @@ function mount(root: HTMLElement) {
 
   view.addEventListener('click', (e) => {
     const target = e.target as Element;
-    if (play) {
-      const card = target.closest<HTMLElement>('[data-card]')?.dataset.card;
-      const pick = target.closest<HTMLElement>('[data-dd]')?.dataset.dd;
-      const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
-      if (card) play.played.push(card);
-      if (pick) {
-        const [declarer, strain] = pick.split(':') as [Seat, Strain];
-        const tricks = dd?.analysis?.table[declarer][strain];
-        play = { contract: { declarer, strain, level: tricks && tricks >= 7 ? tricks - 6 : undefined }, played: [], auto: play.auto };
-      }
-      if (act === 'undo') {
-        const declarers = sideOf(play.contract.declarer);
-        do play.played.pop();
-        while (play.auto && play.played.length && sideOf(position(deal, play).next!) !== declarers);
-      }
-      if (act === 'auto') play = { ...play, played: [], auto: !play.auto };
-      if (act === 'hide') play.hideDefenders = !play.hideDefenders;
-      if (act === 'restart') play.played = [];
-      if (act === 'close') play = null;
-      if (card || pick || act) return refresh();
-    }
     const seat = target.closest<HTMLElement>('.hv-hand')?.dataset.seat as Seat | undefined;
     if (seat && !play) handInputs[seat].focus();
     const index = target.closest<HTMLElement>('[data-index]')?.dataset.index;
@@ -893,7 +858,6 @@ function mount(root: HTMLElement) {
   window.addEventListener('hashchange', () => {
     const next = readHash();
     const nextPlay = dds ? readPlay() : null;
-    const playCode = (p: Play | null) => (p ? contractCode(p.contract) + p.played.join('') + (p.auto ? '!' : '') : '');
     if (next && (key(next) !== key(deal) || playCode(nextPlay) !== playCode(play))) {
       deal = next;
       play = nextPlay;

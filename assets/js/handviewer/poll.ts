@@ -1,7 +1,7 @@
 import { contract, isComplete } from './auction';
 import type { Texts } from './i18n';
 import { type Deal, SEATS, type Seat, emptyHand, handSize } from './model';
-import { type Play, type PlayContract, type Strain, nextSeat, position, trickWinner } from './play';
+import { type Play, type PlayContract, type Strain, nextSeat, position, trickWinner } from 'bridge-play';
 
 export type Form = '' | 'teams' | 'pairs' | 'mp' | 'custom';
 
@@ -38,7 +38,7 @@ export function dummyOf(deal: Deal): Seat | null {
  */
 export function defaultPoll(deal: Deal, play: Play | null): Poll {
   if (play) {
-    const next = position(deal, play).next;
+    const next = position(deal.hands, play).next;
     const declarer = play.contract.declarer;
     const dummy = partner(declarer);
     const you = !next || next === dummy ? declarer : next;
