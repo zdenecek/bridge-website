@@ -38,7 +38,13 @@ async function page(url: string, proxy: string): Promise<string> {
 
 /** The deal from the first BBO hand viewer link on a score sheet, with dealer, vulnerability and board number. */
 export function dealFromSheet(html: string): Deal | null {
-  const lin = html.match(/lin=md\|(\d)([^|]*)\|/);
+  const at = html.indexOf('lin=md|');
+  return at < 0 ? null : dealFromLin(html.slice(at + 4));
+}
+
+/** A deal from BBO LIN, "md|3SJ96HK…,S…,S…,|…|ah|Board 1|sv|o|…": dealer, hands from South, board, vulnerability. */
+export function dealFromLin(html: string): Deal | null {
+  const lin = html.match(/md\|(\d)([^|]*)\|/);
   if (!lin) return null;
   const board = Number(html.match(/\|ah\|Board (\d+)\|/)?.[1]) || null;
   const deal = emptyDeal(board);

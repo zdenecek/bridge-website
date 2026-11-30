@@ -90,6 +90,29 @@ async function goodLuck(url, origin) {
   }
 }
 
+/**
+ * Passes on the travellers of one BridgeWebs event, whose BBO LIN strings hold every deal. The
+ * address is built here from the club and event names, so it can only ever reach BridgeWebs.
+ */
+async function bridgeWebs(url, origin) {
+  if (origin && !allowedOrigin(origin)) return respond({ error: "origin not allowed" }, 403, origin);
+  const club = url.searchParams.get("club") || "";
+  const event = url.searchParams.get("event") || "";
+  const section = url.searchParams.get("msec") || "1";
+  if (!/^[a-z0-9_-]{1,40}$/i.test(club) || !/^[a-z0-9_-]{1,40}$/i.test(event) || !/^\d{1,2}$/.test(section)) {
+    return respond({ error: "club and event names only" }, 400, origin);
+  }
+  const target = `https://www.bridgewebs.com/cgi-bin/bwor/bw.cgi?xml=1&club=${club}&pid=xml_results_travs&msec=${section}&mod=Results&ekey=${event}`;
+  try {
+    const res = await fetch(target, { cf: { cacheTtl: 300 } });
+    const text = await res.text();
+    if (!res.ok || text.length > 5_000_000) return respond({ error: `BridgeWebs answered ${res.status}` }, 502, origin);
+    return respond({ xml: text }, 200, origin);
+  } catch {
+    return respond({ error: "BridgeWebs could not be read" }, 502, origin);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -97,6 +120,7 @@ export default {
     if (request.method === "OPTIONS") return respond(null, 204, origin);
     if (url.pathname === "/tc" && request.method === "GET") return tournamentCalculator(url, origin);
     if (url.pathname === "/gl" && request.method === "GET") return goodLuck(url, origin);
+    if (url.pathname === "/bw" && request.method === "GET") return bridgeWebs(url, origin);
     if (url.pathname !== "/read" || request.method !== "POST") return respond({ error: "not found" }, 404, origin);
     if (origin && !allowedOrigin(origin)) return respond({ error: "origin not allowed" }, 403, origin);
 

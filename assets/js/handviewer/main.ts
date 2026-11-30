@@ -3,6 +3,7 @@ import { h } from './dom';
 import { dealImage, pollImage } from './image';
 import { decodePbn, parsePbnFile } from './pbn';
 import { readPhoto } from './photo';
+import { isBridgeWebs, loadBridgeWebs } from './bridgewebs';
 import { isGoodLuck, loadGoodLuck } from './goodluck';
 import { openTc } from './tc';
 import { type Form, type Poll, defaultPoll, defaultQuestion } from './poll';
@@ -433,9 +434,11 @@ function mount(root: HTMLElement) {
     tcGo.disabled = true;
     pbnInfo.textContent = t.tcReading;
     try {
-      const p = isGoodLuck(tcInput.value)
-        ? await loadGoodLuck(tcInput.value, tcProxy)
-        : await openTc(tcInput.value, tcProxy, t.board);
+      const p = isBridgeWebs(tcInput.value)
+        ? await loadBridgeWebs(tcInput.value, tcProxy)
+        : isGoodLuck(tcInput.value)
+          ? await loadGoodLuck(tcInput.value, tcProxy)
+          : await openTc(tcInput.value, tcProxy, t.board);
       const labels = p.labels.map((l) => l.replace(/#(\d+)$/, `${t.board} $1`).replace(/(\d+)\. kolo/, (_, r) => t.roundLabel(Number(r))));
       setBoards(p.labels.map(() => undefined), p.name, labels, p.load);
       pbnInfo.textContent = t.tcLoaded(p.labels.length, p.name);
