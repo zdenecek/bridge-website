@@ -2,7 +2,7 @@ import { type Call, STRAINS, contract, formatAuction, isLegal, parseAuction } fr
 import { h } from './dom';
 import { dealImage, pollImage } from './image';
 import { decodePbn, parsePbnFile } from './pbn';
-import { parsePhotoText, readPhoto } from './photo';
+import { readPhoto } from './photo';
 import { type Form, type Poll, defaultPoll, defaultQuestion } from './poll';
 import { ddSolver } from './dd';
 import { type DdView, type PlayView, SUIT_GLYPH, callParts, defendersTurn, diagram, pollView } from './diagram';
@@ -408,7 +408,7 @@ function mount(root: HTMLElement) {
   function setBoards(list: Deal[], name: string) {
     boards = list;
     pbnInfo.textContent = t.pbnLoaded(list.length, name);
-    boardSelect.replaceChildren(...list.map((d, i) => h('option', { value: i }, `${t.board} ${d.board ?? i + 1}`)));
+    boardSelect.replaceChildren(...list.map((d, i) => h('option', { value: i }, d.title ?? `${t.board} ${d.board ?? i + 1}`)));
   }
 
   const photoUrl = root.dataset.photo ?? '';
@@ -424,26 +424,34 @@ function mount(root: HTMLElement) {
   async function loadPhoto(file: Blob) {
     if (!photoUrl || photoBtn.disabled) return;
     photoBtn.disabled = true;
-    pbnInfo.textContent = t.photoReading;
     try {
-      const read = parsePhotoText(await readPhoto(photoUrl, file));
-      if (read.unread.length === 4) {
+      const read = await readPhoto(photoUrl, file, (step, of) => (pbnInfo.textContent = t.photoReading(step, of)));
+      if (!read.length) {
         pbnInfo.textContent = t.photoNothing;
         return;
       }
-      const next = emptyDeal(read.board);
-      next.hands = read.hands;
-      if (!read.board) {
-        if (read.dealer) next.dealer = read.dealer;
-        if (read.vul) next.vul = read.vul;
+      const list = read.map((r) => {
+        const next = emptyDeal(r.board);
+        next.hands = r.hands;
+        if (r.dealer) next.dealer = r.dealer;
+        if (r.vul) next.vul = r.vul;
+        if (r.title) next.title = r.title;
+        return next;
+      });
+      if (list.length > 1) {
+        setBoards(list, '');
+        showBoard(0);
+        pbnInfo.textContent = t.photoDoneMany(list.length);
+        return;
       }
+      const next = list[0]!;
       next.show = { ...deal.show };
       deal = next;
       boards = [];
       play = null;
       selected = null;
       playDeal = toPbn(deal);
-      pbnInfo.textContent = t.photoDone(read.unread.join(', '));
+      pbnInfo.textContent = t.photoDone(read[0]!.unread.join(', '));
       refresh();
     } catch {
       pbnInfo.textContent = t.photoFailed;

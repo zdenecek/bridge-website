@@ -25,6 +25,8 @@ export interface Deal {
   /** Alerts and notes, by the index of the call they belong to. */
   notes: Annotation[];
   show: { hcp: boolean; dd: boolean };
+  /** A name for the deal from where it was loaded, such as "Problem 3". */
+  title?: string;
   /** Set while the deal is shown as a poll. */
   poll: Poll | null;
 }
