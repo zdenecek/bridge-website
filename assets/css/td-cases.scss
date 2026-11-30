@@ -270,15 +270,3 @@ body[a="dark"] {
   display: none;
 }
 
-.tdc {
-  font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.55;
-
-  h1, h2, input, button {
-    font-family: inherit;
-  }
-
-  code, pre {
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-  }
-}

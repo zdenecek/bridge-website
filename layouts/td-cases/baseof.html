@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ site.Language.LanguageCode }}">
     {{- partial "head.html" . -}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
     {{- $css := resources.Get "css/td-cases.scss" | css.Sass (dict "outputStyle" "compressed") | resources.Fingerprint "sha512" }}
     <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
     <body a="{{ $.Site.Params.theme_config.appearance | default "auto" }}">
