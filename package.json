@@ -3,6 +3,6 @@
   "private": true,
   "dependencies": {
     "bridge-dds-wasm": "github:zdenecek/bridge-dds-wasm#8cd11a9",
-    "bridge-play": "github:zdenecek/bridge-play#6c69e7f766fb240909ec62cde88c97ebe9ab0bb9"
+    "bridge-play": "github:zdenecek/bridge-play#cf8b1c5e60b3fa4884df7a6e10bd294efa847902"
   }
 }

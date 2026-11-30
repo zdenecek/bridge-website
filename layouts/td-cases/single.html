@@ -3,8 +3,9 @@
 {{- $worker := resources.Get "js/handviewer/dds-worker.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020" "externals" (slice "node:*")) | resources.Fingerprint "sha512" }}
 {{- $view := resources.Get "js/td-case-view.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020") | resources.Fingerprint "sha512" }}
 <article class="tdc-case" data-dealer="{{ .Params.dealer | default "N" }}" data-vul="{{ .Params.vul | default "None" }}"
-    {{- with .Params.pbn }} data-pbn="{{ . }}" data-worker="{{ $worker.RelPermalink }}"{{ end }}
-    {{- with .Params.contract }} data-contract="{{ . }}"{{ end }}>
+    {{- with .Params.pbn }} data-pbn="{{ . }}"{{ end }} data-worker="{{ $worker.RelPermalink }}"
+    {{- with .Params.contract }} data-contract="{{ . }}"{{ end }}
+    {{- with .Params.ending_lead }} data-ending-lead="{{ . }}"{{ end }}>
     <h1><span class="tdc-id">{{ .Params.case }}</span> {{ .Title }}</h1>
     {{- $bits := slice }}
     {{- with .Params.form }}{{ $bits = $bits | append (humanize .) }}{{ end }}
