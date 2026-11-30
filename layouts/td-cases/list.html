@@ -20,9 +20,9 @@
 {{- $order := slice "test" "consultation" "material" }}
 <ol class="tdc-list" id="tdc-list">
 {{- range $k := $order }}
-{{- range sort (where $.Pages "Params.kind" $k) "Params.case" }}
+{{- range sort (where $.Pages "Params.category" $k) "Params.case" }}
 {{- $p := . }}
-    <li class="tdc-item" data-id="{{ .Params.case }}" data-kind="{{ .Params.kind }}" data-weight="{{ .Weight }}">
+    <li class="tdc-item" data-id="{{ .Params.case }}" data-kind="{{ .Params.category }}" data-weight="{{ .Weight }}">
         <a class="tdc-title" href="{{ .RelPermalink }}"><span class="tdc-id">{{ .Params.case }}</span> {{ .Title }}</a>
         <div class="tdc-meta">
             {{- with .Params.laws }}<span class="tdc-laws">Law {{ delimit . ", " }}</span>{{ end }}

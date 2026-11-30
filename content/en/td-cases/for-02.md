@@ -1,7 +1,7 @@
 ---
 title: "Showing a card from a quitted trick"
 case: "FOR-02"
-kind: "material"
+category: "material"
 source: "BBO forum – Which law"
 source_url: "https://forumstest.bridgebase.com/forums/topic/36266-which-law"
 laws: ["66A", "66C", "16B", "90"]

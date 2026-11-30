@@ -1,7 +1,7 @@
 ---
 title: "Weighted score in teams – calculation"
 case: "EBL-04"
-kind: "material"
+category: "material"
 source: "EBL – Calculating Scores, example 2"
 source_url: "https://www.eurobridge.org/wp-content/uploads/2022/01/Calculating-Scores.pdf"
 laws: ["12C1c"]

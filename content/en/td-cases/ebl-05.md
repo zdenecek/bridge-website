@@ -1,7 +1,7 @@
 ---
 title: "Law 12 with cases"
 case: "EBL-05"
-kind: "material"
+category: "material"
 source: "EBL – Law 12 with cases"
 source_url: "https://www.eurobridge.org/wp-content/uploads/2018/02/Law-12-with-cases.pdf"
 laws: ["12C1a", "12C1c", "12C1d", "12C1e"]
