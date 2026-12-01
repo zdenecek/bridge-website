@@ -86,7 +86,7 @@
 
         #jsdos-dpad {
             display: grid;
-            grid-template-columns: repeat(3, 56px);
+            grid-template-columns: repeat(3, 56px) 88px;
             grid-template-rows: repeat(2, 56px);
             gap: 6px;
         }
@@ -95,6 +95,7 @@
         #jsdos-dpad [data-key="left"] { grid-column: 1; grid-row: 2; }
         #jsdos-dpad [data-key="down"] { grid-column: 2; grid-row: 2; }
         #jsdos-dpad [data-key="right"] { grid-column: 3; grid-row: 2; }
+        #jsdos-dpad [data-key="enter"] { grid-column: 4; grid-row: 1 / 3; margin-left: 10px; }
 
         #jsdos-keypad .keys-row {
             display: flex;
@@ -142,9 +143,9 @@
                 <button data-key="left" aria-label="Doleva">&larr;</button>
                 <button data-key="down" aria-label="Dolů">&darr;</button>
                 <button data-key="right" aria-label="Doprava">&rarr;</button>
+                <button data-key="enter">Enter</button>
             </div>
             <div class="keys-row">
-                <button data-key="enter">Enter</button>
                 <button data-key="esc">Esc</button>
                 <button data-key="space">Mezerník</button>
                 <button data-key="tab">Tab</button>
