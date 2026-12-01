@@ -4,13 +4,57 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bridge Master</title>
+    <title>Bridge Master 1993 Online</title>
 
 
     <script src="/bridgemaster/js-dos.js"></script>
     <link href="/bridgemaster/js-dos.css" rel="stylesheet" />
     <style>
+        body {
+            color-scheme: light;
+            --bg: #fff;
+            --ink: #111;
+            --key-bg: #fff;
+            --key-pressed: #ddd;
+            --key-border: #000;
+            --muted-border: #888;
+        }
 
+        body[a="dark"] {
+            color-scheme: dark;
+            --bg: #121212;
+            --ink: #eee;
+            --key-bg: #2a2a2a;
+            --key-pressed: #444;
+            --key-border: #aaa;
+            --muted-border: #666;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body:not([a="light"]) {
+                color-scheme: dark;
+                --bg: #121212;
+                --ink: #eee;
+                --key-bg: #2a2a2a;
+                --key-pressed: #444;
+                --key-border: #aaa;
+                --muted-border: #666;
+            }
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        #jsdos-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1em;
+            align-items: center;
+            padding-bottom: 1em;
+        }
 
         #jsdos {
             width: 100%;
@@ -18,12 +62,115 @@
             max-height: 100vh;
             object-fit: contain;
         }
+
+        #jsdos-keypad button {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font: inherit;
+            color: var(--ink);
+            background: var(--key-bg);
+        }
+
+        #jsdos-keypad {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #jsdos-keypad .keys-row[hidden], #jsdos-help[hidden] {
+            display: none;
+        }
+
+        #jsdos-dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 56px);
+            grid-template-rows: repeat(2, 56px);
+            gap: 6px;
+        }
+
+        #jsdos-dpad [data-key="up"] { grid-column: 2; grid-row: 1; }
+        #jsdos-dpad [data-key="left"] { grid-column: 1; grid-row: 2; }
+        #jsdos-dpad [data-key="down"] { grid-column: 2; grid-row: 2; }
+        #jsdos-dpad [data-key="right"] { grid-column: 3; grid-row: 2; }
+
+        #jsdos-keypad .keys-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        #jsdos-keypad button {
+            min-width: 44px;
+            min-height: 48px;
+            padding: 4px 8px;
+            border: solid 2px var(--key-border);
+            border-radius: 10px;
+            font-size: 1.1rem;
+        }
+
+        #jsdos-keypad button:active {
+            background: var(--key-pressed);
+        }
+
+        #jsdos-help {
+            max-width: 40em;
+            margin: 0 1em;
+            padding: 0.5em 1em;
+            border: solid 1px var(--muted-border);
+            border-radius: 10px;
+            font: 0.95rem/1.4 sans-serif;
+        }
+
+        #jsdos-help h2 { font-size: 1.05rem; margin: 0 0 0.3em; }
+        #jsdos-help ul { margin: 0; padding-left: 1.2em; list-style: disc; }
     </style>
 </head>
 
 <body>
+    <script>try { var t = localStorage.getItem('theme'); if (t) document.body.setAttribute('a', t); } catch (e) {}</script>
 
-    <div id="jsdos">
+    <div id="jsdos-container">
+        <div id="jsdos">
+        </div>
+        <div id="jsdos-keypad">
+            <div id="jsdos-dpad">
+                <button data-key="up" aria-label="Nahoru">&uarr;</button>
+                <button data-key="left" aria-label="Doleva">&larr;</button>
+                <button data-key="down" aria-label="Dolů">&darr;</button>
+                <button data-key="right" aria-label="Doprava">&rarr;</button>
+            </div>
+            <div class="keys-row">
+                <button data-key="enter">Enter</button>
+                <button data-key="esc">Esc</button>
+                <button data-key="space">Mezerník</button>
+                <button data-key="tab">Tab</button>
+                <button data-key="backspace">&#9003;</button>
+                <button id="jsdos-fkeys-toggle">F</button>
+                <button id="jsdos-help-toggle" aria-label="Ovládání" title="Ovládání">?</button>
+            </div>
+            <div id="jsdos-fkeys" class="keys-row" hidden>
+                <button data-key="f1">F1</button><button data-key="f2">F2</button>
+                <button data-key="f3">F3</button><button data-key="f4">F4</button>
+                <button data-key="f5">F5</button><button data-key="f6">F6</button>
+                <button data-key="f7">F7</button><button data-key="f8">F8</button>
+                <button data-key="f9">F9</button><button data-key="f10">F10</button>
+            </div>
+        </div>
+        <div id="jsdos-help" hidden>
+            <h2>Ovládání</h2>
+            <ul>
+                <li><b>Šipky</b> – výběr úrovně, rozdání nebo položky v nabídce; při hře <b>←</b> a <b>→</b> vybírají kartu.</li>
+                <li><b>Enter</b> – potvrdit, zahrát vybranou kartu.</li>
+                <li><b>Backspace</b> (⌫) – vzít zpět zahranou kartu.</li>
+                <li><b>F2</b> – návrat o krok zpět (Backup). Ostatní funkční klávesy jsou pod tlačítkem „F“.</li>
+                <li><b>Esc</b> – zpět, ukončit.</li>
+                <li>Na telefonu použijte tlačítka pod obrazovkou programu, vestavěná klávesnice šipky nemá.</li>
+            </ul>
+        </div>
     </div>
     <script src="/bridgemaster/main.js" defer></script>
 
