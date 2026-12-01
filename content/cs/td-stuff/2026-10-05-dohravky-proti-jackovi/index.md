@@ -32,12 +32,13 @@ IMPy i VP.
 2. Otevřete Jack a zvolte **File → Create Tournament → Use deals from a PBN
    File**. Soubor s rozdáními nesmí být na připojeném Google Disku, musí ležet
    na lokálním disku.
-3. **File → Create tournament with replay Jack → OK.**
-4. Vyplňte název, vyberte **Compensation**, **20** stolů a zaškrtněte
+3. Označte všechna rozdání: **Selection → Select all**.
+4. **File → Create tournament with replay Jack → OK.**
+5. Vyplňte název, vyberte **Compensation**, **20** stolů a zaškrtněte
    **Random convention cards** a **Store bidding and play**.
-5. Vyberte, kam turnaj uložit (zase ne na Google Disk). Soubor pojmenujte
+6. Vyberte, kam turnaj uložit (zase ne na Google Disk). Soubor pojmenujte
    stejně jako rozdání, jen s příponou `.jack.pbn`, např. `26doh01.jack.pbn`.
-6. Počkejte, až Jack dohraje, trvá to asi 2 hodiny.
+7. Počkejte, až Jack dohraje, trvá to asi 2 hodiny.
 
 Výsledný soubor `.jack.pbn` pak nahrajete do dohrávky.
 
@@ -61,8 +62,10 @@ Výsledný soubor `.jack.pbn` pak nahrajete do dohrávky.
 
 ## Založení dohrávky
 
-V [administraci](https://vysledky.bkpraha.cz/admin) otevřete turnaj a přepněte
-na záložku **Dohrávky**.
+V [administraci](https://vysledky.bkpraha.cz/admin) zadejte heslo k úpravám
+(na vlastním počítači můžete zaškrtnout **Zapamatovat na tomto zařízení**).
+V seznamu skupinovek klikněte na název turnaje a přepněte na záložku
+**Dohrávky**.
 
 [![Záložka Dohrávky v editoru turnaje](01-zalozka.png)](01-zalozka.png)
 
@@ -124,6 +127,26 @@ např. 2 6♦W +1 940 nebo 13 3NTS = 600.
 Skóre opiš z lístečku bez znaménka.
 ```
 
+Kdo přepisuje v Claude častěji, může si zadání uložit jako skill:
+
+```markdown
+Přepíše fotku bridžového lístečku (zápis zápasu skupinovky BK Praha) do textu
+pro dohrávky na vysledky.bkpraha.cz. Použij, když někdo pošle fotku lístečku
+nebo chce přepis zápasu.
+
+Přepiš lísteček, jeden řádek na rozdání: `číslo závazek+hráč výsledek skóre`,
+např. `2 6♦W +1 940` nebo `13 3NTS = 600`.
+
+- Barvy ♣ ♦ ♥ ♠, bez trumfů NT, kontra x, rekontra xx, hráč N S E W.
+- Kroužek s tečkou uprostřed (⊙) na lístečku znamená bez trumfů, piš NT.
+- Výsledek `=`, `+1`, `-2`. Pasované rozdání: `5 pass`.
+- Skóre opiš z lístečku bez znaménka.
+- U každého řádku ověř, že skóre odpovídá závazku a výsledku. Když nesedí,
+  podívej se na fotku znovu, nejčastěji je špatně přečtená barva nebo hráč.
+- Přepis dej do jednoho bloku kódu, nic jiného do něj nepiš. Pod blok
+  vypiš jména párů, chybějící rozdání a řádky, kde si nejsi jistý.
+```
+
 [![Přepis z AI s upozorněním na nesedící skóre](05-ai.png)](05-ai.png)
 
 ## Další stoly na stejných rozdáních
@@ -139,7 +162,7 @@ výsledek i datum. Smazáním zápisu se stůl vrátí na „Odloženo“.
 
 [![Vyplněná dohrávka v záložce kola](06-odklad.png)](06-odklad.png)
 
-Nakonec zadejte heslo a turnaj uložte.
+Nakonec klikněte vpravo dole na **Uložit změny**.
 
 ## Výsledky na webu
 
