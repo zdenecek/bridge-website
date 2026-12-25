@@ -74,3 +74,35 @@ condition total >= 31 and total <= 34 and majorfit
 condition hcp(north) >= 6 and hcp(north) <= 9 and spades(north) >= 3
 `,
 };
+
+export const STAT_EXAMPLES: Record<string, string> = {
+  ntPoints: `# What does partner hold opposite a 15-17 notrump?
+opener = hcp(north) >= 15 and hcp(north) <= 17 and shape{north, (4333) + (4432) + (5332)}
+condition opener
+action
+  average "South's points" hcp(south),
+  frequency "South's points" (hcp(south), 0, 20),
+  frequency "Combined points" (hcp(north) + hcp(south), 15, 37)
+`,
+  fit: `# How often do North-South have an eight-card major fit?
+fit = spades(north) + spades(south) >= 8 or hearts(north) + hearts(south) >= 8
+action
+  average "Share of deals with a major fit" fit,
+  frequency "Longest combined major" (
+    spades(north) + spades(south) > hearts(north) + hearts(south) ? spades(north) + spades(south) : hearts(north) + hearts(south), 4, 13)
+`,
+  gameSwing: `# What is bidding a vulnerable game worth in IMPs?
+# It makes ten tricks with probability p; change the number to try other odds.
+made = score(vul, x4S, 10) - score(vul, x3S, 10)
+down = score(vul, x4S, 9) - score(vul, x3S, 9)
+action
+  average "IMPs won when the game makes" imps(made),
+  average "IMPs lost when it goes down" imps(down)
+`,
+  weakTwoShape: `# Shapes of a weak two in spades, against the other major
+condition hcp(west) >= 6 and hcp(west) <= 10 and shape{west, 6s(xxx)} and quality(west, spades) >= 250
+action
+  frequency "Hearts by diamonds" (hearts(west), 0, 4, diamonds(west), 0, 5),
+  average "Losers" losers(west)
+`,
+};

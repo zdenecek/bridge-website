@@ -1,0 +1,6 @@
+{{ define "main" }}
+<h1 class="hv-lab-title">{{ .Title }}</h1>
+<p class="hv-lab-intro">{{ .Description }}</p>
+<div id="deallab" class="hv-lab" data-viewer="{{ "handviewer/" | relLangURL }}"></div>
+<noscript>{{ .Params.noscript }}</noscript>
+{{ end }}

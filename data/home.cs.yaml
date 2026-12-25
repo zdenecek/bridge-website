@@ -49,6 +49,9 @@ td:
     - page: /handviewer
       title: Prohlížeč rozdání
       desc: diagram, double dummy, sehrávka a ankety
+    - page: /deal-lab
+      title: Statistiky rozdání
+      desc: skripty pro Dealer, průměry a tabulky četností z náhodných rozdání
     - url: /en/td-cases/
       title: Databáze řešených případů (anglicky)
       desc: rozdání, rozhodnutí a pravidla, hledání podle významu

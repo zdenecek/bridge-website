@@ -731,6 +731,63 @@ body.hv-body .hv-link {
   overflow-x: auto;
 }
 
+.hv-lab-title { font-size: 1.6rem; margin: 0 0 0.25rem; }
+.hv-lab-intro { margin: 0 0 1.25rem; color: var(--hv-muted); font-size: 0.9rem; max-width: 44rem; }
+
+.hv-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+
+  .hv-card { padding: 1rem; min-width: 0; font-size: 1rem; }
+  .hv-lab-count { width: 6.5rem; }
+}
+
+@media (min-width: 860px) {
+  .hv-lab { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .hv-lab-editor { position: sticky; top: 1rem; }
+}
+
+.hv-lab-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.hv-lab-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.hv-lab .hv-help { margin: 0; }
+.hv-lab-summary { margin: 0; font-weight: 600; }
+.hv-lab-stat h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+.hv-lab-mean { margin: 0; font-size: 1.8rem; font-weight: 700; color: var(--hv-felt); font-variant-numeric: tabular-nums; }
+.hv-lab-scroll { overflow-x: auto; }
+
+.hv-lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+
+  th, td { border: 0; border-bottom: 1px solid var(--hv-rule); padding: 0.25rem 0.5rem; text-align: right; white-space: nowrap; }
+  thead th { color: var(--hv-muted); font-weight: 600; }
+  tbody th { font-weight: 600; }
+  .hv-lab-bar { width: 45%; padding-right: 0; }
+  .hv-lab-bar span { display: block; height: 0.8rem; min-width: 1px; border-radius: 3px; background: var(--hv-felt); }
+}
+
+.hv-lab-grid {
+  width: auto;
+
+  td { background: color-mix(in srgb, var(--hv-felt) calc(var(--share) * 70%), transparent); border: 1px solid var(--hv-rule); }
+}
+
+.hv-lab-deals {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--hv-field);
+  border: 1px solid var(--hv-rule);
+  color: var(--hv-ink);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
 .hv-gen-row {
   display: grid;
   grid-template-columns: 2rem 1.4fr repeat(4, 1fr);

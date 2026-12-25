@@ -624,6 +624,7 @@ function mount(root: HTMLElement) {
   const scriptPane = h('div', { class: 'hv-gen' }, scriptIn, h('div', { class: 'hv-buttons' }, exampleIn, fromRules), h('p', { class: 'hv-help' }, t.genScriptHelp),
     h('div', { class: 'hv-view-links' },
       h('a', { class: 'hv-link', href: t.genDocsUrl, target: '_blank' }, t.genDocs),
+      h('a', { class: 'hv-link', href: t.genLabUrl }, t.genLab),
       h('a', { class: 'hv-link', href: 'https://www.bridgebase.com/tools/dealer/Manual/input.html', target: '_blank', rel: 'noopener' }, t.genManual)));
   let genTab = stored(localStorage, 'hv-gen-tab') === 'script' ? 'script' : 'rules';
   const genTabs = (['rules', 'script'] as const).map((id) => {
@@ -656,7 +657,7 @@ function mount(root: HTMLElement) {
     const count = Math.max(1, Math.min(200, Math.round(program.produce ?? Number(genCount.value)) || 8));
     genBtn.disabled = true;
     genStatus.textContent = t.genBusy;
-    const found = await run(program, count);
+    const found = (await run(program, count)).deals;
     genBtn.disabled = false;
     if (!found.length) {
       genStatus.textContent = t.genNone;

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}">
+    {{- partial "head.html" . -}}
+    {{- $css := resources.Get "css/handviewer.scss" | css.Sass (dict "outputStyle" "compressed") | resources.Fingerprint "sha512" }}
+    <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
+    <body class="hv-body" a="{{ $.Site.Params.theme_config.appearance | default "auto" }}">
+        {{- partial "theme_init.html" . }}
+        <main class="hv-page" aria-label="Content">
+            <nav class="hv-top">
+                <span class="hv-back">{{ partial "back_link.html" . }}</span>
+                {{- partial "site_tools.html" . -}}
+            </nav>
+            {{- block "main" . }}{{- end }}
+        </main>
+        {{- $js := resources.Get "js/handviewer/lab.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020") | resources.Fingerprint "sha512" }}
+        <script type="module" src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+    </body>
+</html>

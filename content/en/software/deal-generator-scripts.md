@@ -29,7 +29,7 @@ North has 15–17 points and a balanced hand, South has at least 8 points.
 | `predeal south SAQ542, HKJ87, D32, CAK` | Gives a player these cards. Fewer than 13 is fine, the rest is dealt at random. |
 | `pointcount 4 3 2 1` | The points `hcp` counts for the ace, king, queen, jack and further down. |
 | `altcount 9 6 4 2 1` | The same for one of the counts `pt0` to `pt9`. |
-| `action …` | Accepted and ignored. |
+| `action …` | What to count on the [statistics page](/en/deal-lab/), see below. The print actions are accepted and ignored. |
 
 Players are `north`, `east`, `south` and `west`. Suits are `spades`, `hearts`, `diamonds` and `clubs`. Comments start with `#` or `//`, or sit between `/*` and `*/`.
 
@@ -48,6 +48,10 @@ Players are `north`, `east`, `south` and `west`. Suits are `spades`, `hearts`, `
 | `top2(north, hearts)` to `top5` | how many of the top two to five cards of a suit the player holds |
 | `c13(north)` | points with ace 6, king 4, queen 2, jack 1 |
 | `pt0(north)` to `pt9(north)` | the same ten counts by number, for use with `altcount` |
+| `quality(north, spades)` | suit quality from The Bridge World, October 1982, times 100 |
+| `cccc(north)` | hand strength by the same article (Kaplan and Rubens), times 100 |
+| `score(vul, x4S, 10)` | declarer's score for an undoubled contract and a number of tricks; `vul` or `nv`, the contract with an `x` in front |
+| `imps(score(vul, x4S, 10) - 620)` | a score difference in IMPs |
 
 Everything from `controls` down also takes a suit, like `hcp` does.
 
@@ -63,6 +67,24 @@ shape(south, xx6x + xx7x - any 4xxx - any 5xxx)
 ```
 
 The first is a balanced hand. The second has six or seven diamonds and no four- or five-card suit beside them.
+
+### Shapes in braces
+
+With braces instead of brackets you get the shorter notation of dpp, the preprocessor that comes with Dealer. It has no `any`; brackets around lengths mean any order instead.
+
+| Written as | Means |
+|---|---|
+| `shape{north, (4432)}` | 4-4-3-2 in any suits |
+| `shape{north, 5+xx5+}` | at least five spades and five clubs |
+| `shape{north, 2-xxx}` | at most two spades |
+| `shape{north, x[3-5]x[13]}` | three to five hearts, one or three clubs |
+| `shape{north, 5s(431)}` | five spades, the other suits 4-3-1 in any order |
+| `shape{north, 5M(xxx)}` | five cards in a major |
+| `shape{north, 5M5m(xx)}` | five in a major and five in a minor |
+| `shape{north, 4M(3+3+2+)}` | balanced with a four-card major |
+| `shape{north, x5+xx:h>s,h>=d,h>=c}` | five or more hearts, longer than spades and no shorter than a minor |
+
+After a colon come conditions on the lengths `s`, `h`, `d` and `c`, joined with commas for "and" or with `or`. Write them without spaces around `+` and `-`. Shapes are joined with `+` and `-` as before: `shape{north, (4432) + (4333)}`.
 
 ## Combining
 
@@ -117,13 +139,39 @@ takeout = hcp(south) >= 12 and hearts(south) <= 2 and spades(south) >= 3 and dia
 condition opening and takeout
 ```
 
+## Statistics
+
+The [statistics page](/en/deal-lab/) runs the same scripts over thousands of deals and counts instead of showing boards. The `action` line says what to count; several things are separated by commas.
+
+| Written as | Gives |
+|---|---|
+| `average "name" expression` | the average of the expression over all deals that fit |
+| `frequency "name" (expression, from, to)` | how often each value from `from` to `to` came up |
+| `frequency "name" (expr1, from, to, expr2, from, to)` | a table of one value against the other |
+
+```
+opener = hcp(north) >= 15 and hcp(north) <= 17 and shape{north, (4333) + (4432) + (5332)}
+condition opener
+action
+  average "South's points" hcp(south),
+  frequency "Combined points" (hcp(north) + hcp(south), 15, 37)
+```
+
+A true condition counts as 1, so the average of a condition is the share of deals where it holds:
+
+```
+fit = spades(north) + spades(south) >= 8 or hearts(north) + hearts(south) >= 8
+action average "Major fit" fit
+```
+
+The page also says how many random deals it had to try, which tells you how rare your condition is. It counts up to a million deals and stops after a minute.
+
 ## What does not work here
 
-- `tricks` (double dummy tricks), `score` and `imps`
-- `cccc` and `quality`
-- the print and statistics actions; the generator always gives you the deals themselves
-- shapes written as `5+xxx` or `(4432)`, which belong to a separate preprocessor of Dealer
+- `tricks` (double dummy tricks)
+- the print actions; you always get the deals themselves
+- doubled contracts in `score`, which Dealer does not have either
 
-The generator looks for five seconds at most. If your conditions are very rare it finds fewer deals than you asked for and says so.
+The generator in the hand viewer looks for five seconds at most. If your conditions are very rare it finds fewer deals than you asked for and says so.
 
 The full description of the original language is in the [Dealer manual on BBO](https://www.bridgebase.com/tools/dealer/Manual/input.html).

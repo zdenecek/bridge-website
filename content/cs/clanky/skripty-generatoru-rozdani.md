@@ -29,7 +29,7 @@ Sever má 15–17 bodů a pravidelnou rozlohu, Jih aspoň 8 bodů.
 | `predeal south SAQ542, HKJ87, D32, CAK` | Dá hráči tyto karty. Může jich být méně než 13, zbytek se rozdá náhodně. |
 | `pointcount 4 3 2 1` | Body, které `hcp` počítá za eso, krále, dámu, kluka a dál dolů. |
 | `altcount 9 6 4 2 1` | Totéž pro jeden z počtů `pt0` až `pt9`. |
-| `action …` | Přijme se a nic nedělá. |
+| `action …` | Co se má spočítat na stránce [Statistiky rozdání](/deal-lab/), viz níže. Tiskové akce se přijmou a nic nedělají. |
 
 Hráči jsou `north` (Sever), `east` (Východ), `south` (Jih) a `west` (Západ). Barvy jsou `spades` (piky), `hearts` (srdce), `diamonds` (kára) a `clubs` (trefy). Poznámka začíná `#` nebo `//`, nebo stojí mezi `/*` a `*/`.
 
@@ -48,6 +48,10 @@ Hráči jsou `north` (Sever), `east` (Východ), `south` (Jih) a `west` (Západ).
 | `top2(north, hearts)` až `top5` | kolik z nejvyšších dvou až pěti karet barvy hráč drží |
 | `c13(north)` | body s esem za 6, králem za 4, dámou za 2 a klukem za 1 |
 | `pt0(north)` až `pt9(north)` | těch deset počtů podle čísla, pro použití s `altcount` |
+| `quality(north, spades)` | kvalita barvy podle The Bridge World, říjen 1982, krát 100 |
+| `cccc(north)` | síla ruky podle téhož článku (Kaplan a Rubens), krát 100 |
+| `score(vul, x4S, 10)` | zisk hlavního hráče za nekontrovaný závazek a počet zdvihů; `vul` (v druhé hře) nebo `nv` (v první), závazek s `x` na začátku |
+| `imps(score(vul, x4S, 10) - 620)` | rozdíl zisků v IMPech |
 
 Vše od `controls` dolů jde stejně jako `hcp` omezit na jednu barvu.
 
@@ -63,6 +67,24 @@ shape(south, xx6x + xx7x - any 4xxx - any 5xxx)
 ```
 
 První je pravidelná ruka. Druhá má šest nebo sedm kár a vedle nich žádný čtyřlist ani pětilist.
+
+### Rozlohy ve složených závorkách
+
+Se složenými závorkami místo kulatých platí kratší zápis z dpp, preprocesoru dodávaného s Dealerem. Slovo `any` v něm není; libovolné pořadí znamenají kulaté závorky kolem délek.
+
+| Zápis | Význam |
+|---|---|
+| `shape{north, (4432)}` | 4-4-3-2 v jakýchkoli barvách |
+| `shape{north, 5+xx5+}` | aspoň pět piků a pět trefů |
+| `shape{north, 2-xxx}` | nejvýš dva piky |
+| `shape{north, x[3-5]x[13]}` | tři až pět srdcí, jeden nebo tři trefy |
+| `shape{north, 5s(431)}` | pět piků, ostatní barvy 4-3-1 v jakémkoli pořadí |
+| `shape{north, 5M(xxx)}` | pět karet v drahé barvě |
+| `shape{north, 5M5m(xx)}` | pět v drahé a pět v levné barvě |
+| `shape{north, 4M(3+3+2+)}` | pravidelná ruka se čtyřlistem v drahé barvě |
+| `shape{north, x5+xx:h>s,h>=d,h>=c}` | pět a více srdcí, delší než piky a ne kratší než levná barva |
+
+Za dvojtečkou jsou podmínky na délky `s`, `h`, `d` a `c`, spojené čárkou ve významu „a“ nebo slovem `or`. Kolem `+` a `-` v nich nepište mezery. Rozlohy se dál sčítají a odebírají znaky `+` a `-`: `shape{north, (4432) + (4333)}`.
 
 ## Spojování
 
@@ -117,13 +139,39 @@ takeout = hcp(south) >= 12 and hearts(south) <= 2 and spades(south) >= 3 and dia
 condition opening and takeout
 ```
 
+## Statistiky
+
+Stránka [Statistiky rozdání](/deal-lab/) pustí stejný skript na tisíce rozdání a místo jejich zobrazení počítá. Co počítat, říká řádek `action`; více věcí se oddělí čárkou.
+
+| Zápis | Dává |
+|---|---|
+| `average "název" výraz` | průměr výrazu přes všechna vyhovující rozdání |
+| `frequency "název" (výraz, od, do)` | jak často vyšla každá hodnota od `od` do `do` |
+| `frequency "název" (výraz1, od, do, výraz2, od, do)` | tabulku jedné hodnoty proti druhé |
+
+```
+opener = hcp(north) >= 15 and hcp(north) <= 17 and shape{north, (4333) + (4432) + (5332)}
+condition opener
+action
+  average "Body Jihu" hcp(south),
+  frequency "Body celkem" (hcp(north) + hcp(south), 15, 37)
+```
+
+Splněná podmínka se počítá jako 1, takže průměr podmínky je podíl rozdání, ve kterých platí:
+
+```
+fit = spades(north) + spades(south) >= 8 or hearts(north) + hearts(south) >= 8
+action average "Fit v drahé barvě" fit
+```
+
+Stránka také řekne, kolik náhodných rozdání musela vyzkoušet, a tím i jak vzácná vaše podmínka je. Počítá nejvýš milion rozdání a po minutě skončí.
+
 ## Co tu nefunguje
 
-- `tricks` (zdvihy double dummy), `score` a `imps`
-- `cccc` a `quality`
-- tiskové a statistické akce; generátor vždy vrátí přímo rozdání
-- rozlohy zapsané jako `5+xxx` nebo `(4432)`, které patří k samostatnému preprocesoru Dealeru
+- `tricks` (zdvihy double dummy)
+- tiskové akce; vždy dostanete přímo rozdání
+- kontrované závazky ve `score`, které nemá ani Dealer
 
-Generátor hledá nejvýš pět vteřin. Když jsou podmínky hodně vzácné, najde méně rozdání, než jste chtěli, a řekne to.
+Generátor v prohlížeči rozdání hledá nejvýš pět vteřin. Když jsou podmínky hodně vzácné, najde méně rozdání, než jste chtěli, a řekne to.
 
 Úplný popis původního jazyka je v [manuálu Dealeru na BBO](https://www.bridgebase.com/tools/dealer/Manual/input.html) (anglicky).
