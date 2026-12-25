@@ -1,9 +1,10 @@
 import { h } from './dom';
-import { type RunResult, type StatResult, compile, run } from './dealer';
+import { type RunResult, type StatResult, compile } from './dealer';
 import { EXAMPLES, STAT_EXAMPLES } from './generator';
 import { texts } from './i18n';
 import { SEATS, emptyDeal, handToString, toPbn } from './model';
 import { toPbnFile } from './pbn';
+import { runScript } from './runner';
 
 const KEEP = 200;
 
@@ -98,14 +99,19 @@ function mount(root: HTMLElement) {
     stopped = false;
     go.disabled = true;
     halt.hidden = false;
-    const result = await run(program, wanted, {
-      ms: 60000,
+    status.textContent = t.labBusy('0', num(wanted), '0');
+    const result = await runScript(script.value, program, wanted, {
+      ms: program.usesDd ? 300000 : 60000,
       keep: KEEP,
       stop: () => stopped,
       onProgress: (produced, tried) => { status.textContent = t.labBusy(num(produced), num(wanted), num(tried)); },
-    });
+    }, root.dataset.dealerWorker).catch(() => null);
     go.disabled = false;
     halt.hidden = true;
+    if (!result) {
+      status.textContent = t.genFailed;
+      return;
+    }
     status.textContent = !result.produced ? t.genNone : result.produced < wanted ? t.labShort(num(result.produced), num(wanted)) : '';
     if (result.produced) show(result, program.dealer, program.vul);
   });

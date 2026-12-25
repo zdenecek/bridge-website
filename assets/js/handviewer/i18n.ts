@@ -37,6 +37,7 @@ const cs = {
   genGo: 'Vygenerovat',
   genClear: 'Vymazat podmínky',
   genBusy: 'Hledám rozdání…',
+  genFailed: 'Výpočet se nepodařilo spustit. Zkuste stránku načíst znovu.',
   genDone: (n: number) => `Vygenerováno rozdání: ${n}. Listujete nahoře nad diagramem nebo šipkami ← →.`,
   genShort: (n: number, of: number) => `Našel jsem jen ${n} z ${of} rozdání. Podmínky jsou hodně přísné; zkuste to znovu nebo je uvolněte.`,
   genNone: 'Takové rozdání jsem nenašel. Podmínky si odporují nebo jsou příliš přísné.',
@@ -52,6 +53,7 @@ const cs = {
   genExampleNames: {
     ntShort: '1BT proti krátké barvě', weakTwo: 'Slabé dva v drahé barvě', slam: 'Slemová zóna s fitem v drahé', predeal: 'Jih má dané karty',
     ntPoints: 'Body partnera proti 1BT', fit: 'Jak častý je fit v drahé barvě', gameSwing: 'Cena hry v druhé hře v IMPech', weakTwoShape: 'Rozlohy slabých dvou piků',
+    gameOdds: 'Jak často vyjde 3BT s 25 body (double dummy)', thinGame: 'Hry 4♠ na málo bodů (double dummy)',
   } as Record<string, string>,
   genLab: 'Statistiky',
   genLabUrl: '/deal-lab/',
@@ -60,7 +62,7 @@ const cs = {
   labCount: 'Počet rozdání',
   labResults: 'Výsledky',
   labEmpty: 'Tady se objeví průměry a tabulky četností. Vyberte příklad nebo napište skript a spusťte ho.',
-  labHelp: 'Řádek action říká, co se má spočítat: average "název" výraz dá průměr, frequency "název" (výraz, od, do) tabulku četností a se dvěma výrazy tabulku dvou hodnot proti sobě. Počet rozdání lze dát i řádkem produce. Výpočet běží nejvýš minutu.',
+  labHelp: 'Řádek action říká, co se má spočítat: average "název" výraz dá průměr, frequency "název" (výraz, od, do) tabulku četností a se dvěma výrazy tabulku dvou hodnot proti sobě. Počet rozdání lze dát i řádkem produce. Výpočet běží nejvýš minutu, se zdvihy double dummy (tricks) nejvýš pět minut; pro ně zvolte menší počet rozdání.',
   labStatExamples: 'Statistiky',
   labDealExamples: 'Rozdání',
   labBusy: (produced: string, wanted: string, tried: string) => `Počítám… ${produced} z ${wanted} rozdání, vyzkoušeno ${tried}.`,
@@ -75,9 +77,8 @@ const cs = {
   labSample: 'Ukázka rozdání',
   labOpen: (n: number) => `Otevřít prvních ${n} v prohlížeči rozdání`,
   labViewer: 'Prohlížeč rozdání',
-  genScriptHelp: 'Jazyk programu Dealer, který čte i BBO: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, spojky and, or, not a vlastní názvy (nt = …). Řádek produce určuje počet rozdání, dealer a vulnerable rozdávajícího a stav her. Průměry a tabulky četností počítá stránka Statistiky. Zdvihy double dummy tu nefungují.',
+  genScriptHelp: 'Jazyk programu Dealer, který čte i BBO: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, spojky and, or, not a vlastní názvy (nt = …). Řádek produce určuje počet rozdání, dealer a vulnerable rozdávajícího a stav her. tricks(north, spades) dá zdvihy double dummy; hledání s nimi trvá déle. Průměry a tabulky četností počítá stránka Statistiky.',
   scriptError: (e: ScriptError) => `Řádek ${e.line}: ` + (e.code === 'name' ? `neznámý název „${e.text}“.`
-    : e.code === 'unsupported' ? `funkce ${e.text} tu není podporovaná.`
     : e.code === 'shape' ? `rozloze „${e.text}“ nerozumím (např. any 4432 + 5xxx).`
     : e.code === 'card' ? `kartě „${e.text}“ nerozumím (např. AS nebo SA).`
     : e.code === 'predeal' ? 'predeal dává někomu víc než 13 karet nebo stejnou kartu dvakrát.'
@@ -228,6 +229,7 @@ const en: typeof cs = {
   genGo: 'Generate',
   genClear: 'Clear rules',
   genBusy: 'Looking for deals…',
+  genFailed: 'The run could not start. Try reloading the page.',
   genDone: (n) => `Generated ${n} ${n === 1 ? 'deal' : 'deals'}. Step through them above the diagram or with ← →.`,
   genShort: (n, of) => `Found only ${n} of ${of} deals. The rules are very strict; try again or loosen them.`,
   genNone: 'No such deal found. The rules contradict each other or are too strict.',
@@ -243,6 +245,7 @@ const en: typeof cs = {
   genExampleNames: {
     ntShort: '1NT opposite a short suit', weakTwo: 'Weak two in a major', slam: 'Slam zone with a major fit', predeal: 'South holds given cards',
     ntPoints: "Partner's points opposite 1NT", fit: 'How often there is a major fit', gameSwing: 'What a vulnerable game is worth in IMPs', weakTwoShape: 'Shapes of a weak two in spades',
+    gameOdds: 'How often 3NT makes on 25 points (double dummy)', thinGame: '4♠ games on few points (double dummy)',
   },
   genLab: 'Statistics',
   genLabUrl: '/en/deal-lab/',
@@ -251,7 +254,7 @@ const en: typeof cs = {
   labCount: 'Number of deals',
   labResults: 'Results',
   labEmpty: 'Averages and frequency tables appear here. Pick an example or write a script and run it.',
-  labHelp: 'The action line says what to count: average "name" expression gives an average, frequency "name" (expression, from, to) a frequency table, and with two expressions a table of one value against the other. A produce line also sets the number of deals. A run takes a minute at most.',
+  labHelp: 'The action line says what to count: average "name" expression gives an average, frequency "name" (expression, from, to) a frequency table, and with two expressions a table of one value against the other. A produce line also sets the number of deals. A run takes a minute at most, or five minutes with double dummy tricks; pick a smaller number of deals for those.',
   labStatExamples: 'Statistics',
   labDealExamples: 'Deals',
   labBusy: (produced, wanted, tried) => `Counting… ${produced} of ${wanted} deals, ${tried} tried.`,
@@ -266,9 +269,8 @@ const en: typeof cs = {
   labSample: 'Sample deals',
   labOpen: (n) => `Open the first ${n} in the hand viewer`,
   labViewer: 'Hand viewer',
-  genScriptHelp: 'The language of the Dealer program, which BBO reads too: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, the words and, or, not, and your own names (nt = …). A produce line sets the number of deals, dealer and vulnerable set those. Averages and frequency tables are on the Statistics page. Double dummy tricks do not work here.',
+  genScriptHelp: 'The language of the Dealer program, which BBO reads too: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, the words and, or, not, and your own names (nt = …). A produce line sets the number of deals, dealer and vulnerable set those. tricks(north, spades) gives double dummy tricks; a search with them takes longer. Averages and frequency tables are on the Statistics page.',
   scriptError: (e) => `Line ${e.line}: ` + (e.code === 'name' ? `unknown name “${e.text}”.`
-    : e.code === 'unsupported' ? `${e.text} is not supported here.`
     : e.code === 'shape' ? `cannot read the shape “${e.text}” (e.g. any 4432 + 5xxx).`
     : e.code === 'card' ? `cannot read the card “${e.text}” (e.g. AS or SA).`
     : e.code === 'predeal' ? 'predeal gives a player more than 13 cards or the same card twice.'

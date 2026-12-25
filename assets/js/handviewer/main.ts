@@ -3,7 +3,8 @@ import { h } from './dom';
 import { dealImage, pollImage } from './image';
 import { decodePbn, parsePbnFile, toPbnFile } from './pbn';
 import { EXAMPLES, type Rule, SHAPES, type Shape, anyRule, parseRange, ruleScript } from './generator';
-import { compile, run } from './dealer';
+import { compile } from './dealer';
+import { runScript } from './runner';
 import { readPhoto } from './photo';
 import { isBridgeWebs, loadBridgeWebs } from './bridgewebs';
 import { isGoodLuck, loadGoodLuck } from './goodluck';
@@ -657,8 +658,16 @@ function mount(root: HTMLElement) {
     const count = Math.max(1, Math.min(200, Math.round(program.produce ?? Number(genCount.value)) || 8));
     genBtn.disabled = true;
     genStatus.textContent = t.genBusy;
-    const found = (await run(program, count)).deals;
+    const result = await runScript(rules ? '' : scriptIn.value, program, count, {
+      ms: program.usesDd ? 30000 : 5000,
+      onProgress: (produced) => { if (program.usesDd) genStatus.textContent = `${t.genBusy} ${produced} / ${count}`; },
+    }, root.dataset.dealerWorker).catch(() => null);
     genBtn.disabled = false;
+    if (!result) {
+      genStatus.textContent = t.genFailed;
+      return;
+    }
+    const found = result.deals;
     if (!found.length) {
       genStatus.textContent = t.genNone;
       return;

@@ -52,6 +52,7 @@ Hráči jsou `north` (Sever), `east` (Východ), `south` (Jih) a `west` (Západ).
 | `cccc(north)` | síla ruky podle téhož článku (Kaplan a Rubens), krát 100 |
 | `score(vul, x4S, 10)` | zisk hlavního hráče za nekontrovaný závazek a počet zdvihů; `vul` (v druhé hře) nebo `nv` (v první), závazek s `x` na začátku |
 | `imps(score(vul, x4S, 10) - 620)` | rozdíl zisků v IMPech |
+| `tricks(north, spades)` | zdvihy, které Sever jako hlavní hráč udělá v pikách při všech čtyřech listech odkrytých (double dummy); místo barvy může být `notrumps` |
 
 Vše od `controls` dolů jde stejně jako `hcp` omezit na jednu barvu.
 
@@ -139,6 +140,30 @@ takeout = hcp(south) >= 12 and hearts(south) <= 2 and spades(south) >= 3 and dia
 condition opening and takeout
 ```
 
+## Zdvihy double dummy
+
+`tricks(north, spades)` rozdání vyřeší, a to trvá mnohem déle než cokoli jiného ve skriptu: desítky milisekund na každé rozdání, které se k řešení dostane. Generátor proto v podmínce spojené pomocí `and` nejdřív ověří všechno ostatní a řeší jen rozdání, která prošla, ať je napíšete v jakémkoli pořadí. Dejte mu něco levného na ověření:
+
+```
+produce 8
+condition spades(north) + spades(south) >= 9 and hcp(north) + hcp(south) <= 22 and tricks(north, spades) >= 10
+```
+
+Rozdání se řeší na několika jádrech procesoru najednou. Osm takových rozdání trvá asi vteřinu; skript, který má v podmínce jen `tricks`, může běžet mnohem déle. Prohlížeč rozdání dává takovému hledání třicet vteřin, stránka se statistikami pět minut.
+
+Spolu se `score` odpovídá na otázky o závazcích:
+
+```
+produce 300
+balanced = shape{north, (4333) + (4432) + (5332)} and shape{south, (4333) + (4432) + (5332)}
+condition balanced and hcp(north) + hcp(south) == 25
+action
+  average "3BT splněno" tricks(north, notrumps) >= 9,
+  average "Zisk v první hře" score(nv, x3N, tricks(north, notrumps))
+```
+
+Double dummy není skutečná hra: hlavní hráč i obránci vidí všechny karty, takže impas nikdy neselže špatným odhadem a výnos je vždy ten nejlepší.
+
 ## Statistiky
 
 Stránka [Statistiky rozdání](/deal-lab/) pustí stejný skript na tisíce rozdání a místo jejich zobrazení počítá. Co počítat, říká řádek `action`; více věcí se oddělí čárkou.
@@ -164,11 +189,10 @@ fit = spades(north) + spades(south) >= 8 or hearts(north) + hearts(south) >= 8
 action average "Fit v drahé barvě" fit
 ```
 
-Stránka také řekne, kolik náhodných rozdání musela vyzkoušet, a tím i jak vzácná vaše podmínka je. Počítá nejvýš milion rozdání a po minutě skončí.
+Stránka také řekne, kolik náhodných rozdání musela vyzkoušet, a tím i jak vzácná vaše podmínka je. Počítá nejvýš milion rozdání a skončí po minutě, nebo po pěti minutách, když skript používá `tricks`.
 
 ## Co tu nefunguje
 
-- `tricks` (zdvihy double dummy)
 - tiskové akce; vždy dostanete přímo rozdání
 - kontrované závazky ve `score`, které nemá ani Dealer
 

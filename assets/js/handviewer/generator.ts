@@ -106,3 +106,17 @@ action
   average "Losers" losers(west)
 `,
 };
+
+STAT_EXAMPLES.gameOdds = `# How often does 3NT make double dummy with 25 points and two balanced hands?
+produce 300
+balanced = shape{north, (4333) + (4432) + (5332)} and shape{south, (4333) + (4432) + (5332)}
+condition balanced and hcp(north) + hcp(south) == 25
+action
+  average "3NT makes" tricks(north, notrumps) >= 9,
+  frequency "Tricks in notrump" (tricks(north, notrumps), 5, 13),
+  average "Score not vulnerable" score(nv, x3N, tricks(north, notrumps))
+`;
+EXAMPLES.thinGame = `# Thin games: 4S makes double dummy on at most 22 points
+produce 8
+condition spades(north) + spades(south) >= 9 and hcp(north) + hcp(south) <= 22 and tricks(north, spades) >= 10
+`;

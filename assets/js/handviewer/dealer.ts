@@ -11,7 +11,6 @@ import { type Hand, RANKS, SEATS, SUITS, type Seat, type Vul, emptyHand } from '
 export type ScriptError =
   | { code: 'token'; text: string; line: number }
   | { code: 'name'; text: string; line: number }
-  | { code: 'unsupported'; text: string; line: number }
   | { code: 'shape'; text: string; line: number }
   | { code: 'card'; text: string; line: number }
   | { code: 'predeal'; text: string; line: number };
@@ -37,7 +36,13 @@ export interface RunOptions {
   stop?: () => boolean;
 }
 
+/** Declarer's double dummy tricks; declarer counts north 0 to west 3, strain spades 0 to notrump 4. */
+export type Solve = (masks: Uint16Array, declarer: number, strain: number) => number;
+
 export interface Program {
+  /** True when the script asks for tricks(), which needs solve to be set before it runs. */
+  usesDd: boolean;
+  solve: Solve | null;
   accept: Fn;
   stats: Stat[];
   /** Cards given to a player beforehand, as suit * 13 + rank. */
@@ -121,8 +126,8 @@ const COMPASS = new Map([['north', 0], ['east', 1], ['south', 2], ['west', 3]]);
 const SUIT_NAMES = new Map([['spade', 0], ['heart', 1], ['diamond', 2], ['club', 3]]);
 const VULS = new Map<string, Vul>([['none', 'None'], ['ns', 'NS'], ['ew', 'EW'], ['all', 'All'], ['both', 'All']]);
 const STATEMENTS = ['generate', 'produce', 'vulnerable', 'dealer', 'predeal', 'pointcount', 'altcount', 'condition', 'action'];
-const UNSUPPORTED = ['trick'];
-const singular = (name: string) => name.toLowerCase().replace(/^(spade|heart|diamond|club|control|loser|jack|queen|king|ace|ten|trick|imp)s$/, '$1');
+const STRAINS = new Map([['spade', 0], ['heart', 1], ['diamond', 2], ['club', 3], ['notrump', 4], ['nt', 4]]);
+const singular = (name: string) => name.toLowerCase().replace(/^(spade|heart|diamond|club|control|loser|jack|queen|king|ace|ten|trick|imp|notrump)s$/, '$1');
 
 interface Token { type: 'num' | 'id' | 'op' | 'str' | 'end'; text: string; line: number }
 
@@ -287,8 +292,15 @@ export function compile(src: string): Program | { error: ScriptError } {
   const alt = ALT_DEFAULTS.map(table);
   const controls = table([2, 1]);
   const vars = new Map<string, Fn>();
-  const program: Program = { accept: () => 1, stats: [], fixed: [[], [], [], []], produce: null, generate: null, dealer: null, vul: null };
+  let ddUses = 0;
+  let dealNo = 0;
+  const ddVars = new Set<string>();
+  /** Tricks already solved for the deal in hand, by declarer and strain. */
+  const solved = new Int8Array(20);
+  const solvedAt = new Float64Array(20).fill(-1);
+  const program: Program = { usesDd: false, solve: null, accept: (m) => (dealNo++, condition(m)), stats: [], fixed: [[], [], [], []], produce: null, generate: null, dealer: null, vul: null };
 
+  let condition: Fn = () => 1;
   const bad = (tok: Token): never => { throw new Fail({ code: 'token', text: tok.type === 'end' ? '' : tok.text, line: tok.line }); };
   const expect = (text: string) => { const tok = sc.next(); if (tok.text !== text) bad(tok); };
   const number = () => { const tok = sc.next(); return tok.type === 'num' ? Number(tok.text) : bad(tok); };
@@ -389,7 +401,21 @@ export function compile(src: string): Program | { error: ScriptError } {
     }
     if (!vars.has(tok.text) && (name === 'vul' || name === 'nv')) return () => (name === 'vul' ? 1 : 0);
     if (['and', 'or', 'not'].includes(name)) bad(tok);
-    if (UNSUPPORTED.includes(name)) throw new Fail({ code: 'unsupported', text: tok.text, line: tok.line });
+    if (name === 'trick') {
+      expect('(');
+      const declarer = compass();
+      expect(',');
+      const tok2 = sc.next();
+      const strain = STRAINS.get(singular(tok2.text)) ?? bad(tok2);
+      expect(')');
+      ddUses++;
+      const i = declarer * 5 + strain;
+      return (m) => {
+        if (solvedAt[i] !== dealNo) [solvedAt[i], solved[i]] = [dealNo, program.solve!(m, declarer, strain)];
+        return solved[i]!;
+      };
+    }
+    if (ddVars.has(tok.text)) ddUses++;
     const value = vars.get(tok.text);
     if (!value) throw new Fail({ code: 'name', text: tok.text, line: tok.line });
     return value;
@@ -423,12 +449,20 @@ export function compile(src: string): Program | { error: ScriptError } {
   const sum = binary(product, { '+': (a, b) => a + b, '-': (a, b) => a - b });
   const order = binary(sum, { '<': (a, b) => +(a < b), '<=': (a, b) => +(a <= b), '>': (a, b) => +(a > b), '>=': (a, b) => +(a >= b) });
   const equal = binary(order, { '==': (a, b) => +(a === b), '!=': (a, b) => +(a !== b) });
-  /** and, or: the right side is not looked at when the left side settles it. */
+  /**
+   * and, or: the second side is not looked at when the first settles it, and a side that needs
+   * double dummy tricks goes second, so most deals are thrown out before anything is solved.
+   */
   const chain = (operand: () => Fn, words: string[], stopAt: number) => (): Fn => {
+    let before = ddUses;
     let left = operand();
+    let slow = ddUses > before;
     while (word(sc.peek(), ...words) && sc.peek().type !== 'str') {
       sc.next();
-      const [a, b] = [left, operand()];
+      before = ddUses;
+      const right = operand();
+      const [a, b] = slow && ddUses === before ? [right, left] : [left, right];
+      slow ||= ddUses > before;
       left = (m) => (+!!a(m) === stopAt ? stopAt : +!!b(m));
     }
     return left;
@@ -537,9 +571,12 @@ export function compile(src: string): Program | { error: ScriptError } {
       if (tok.type === 'id' && sc.peek(2).text === '=') {
         sc.next();
         sc.next();
+        const before = ddUses;
         vars.set(tok.text, ternary());
+        if (ddUses > before) ddVars.add(tok.text);
+        else ddVars.delete(tok.text);
       } else if (!STATEMENTS.includes(key)) {
-        program.accept = ternary();
+        condition = ternary();
       } else {
         sc.next();
         if (key === 'generate') program.generate = number();
@@ -549,7 +586,7 @@ export function compile(src: string): Program | { error: ScriptError } {
         else if (key === 'predeal') predeal(tok.line);
         else if (key === 'pointcount') fill(hcp, numbers());
         else if (key === 'altcount') { const n = number(); fill(alt[n] ?? bad(tok), numbers()); }
-        else if (key === 'condition') program.accept = ternary();
+        else if (key === 'condition') condition = ternary();
         else actions();
       }
     }
@@ -557,6 +594,7 @@ export function compile(src: string): Program | { error: ScriptError } {
     if (e instanceof Fail) return { error: e.error };
     throw e;
   }
+  program.usesDd = ddUses > 0;
   return program;
 }
 
@@ -565,6 +603,7 @@ export function compile(src: string): Program | { error: ScriptError } {
  * the time runs out or the caller stops it, so it can come back with fewer deals than asked for.
  */
 export async function run(program: Program, count: number, options: RunOptions = {}): Promise<RunResult> {
+  if (program.usesDd && !program.solve) throw new Error('tricks() needs a double dummy solver');
   const { ms = 5000, keep = count, onProgress, stop } = options;
   const taken = new Set(program.fixed.flat());
   const free = Uint8Array.from([...Array(52).keys()].filter((c) => !taken.has(c)));

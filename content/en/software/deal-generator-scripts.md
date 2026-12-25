@@ -52,6 +52,7 @@ Players are `north`, `east`, `south` and `west`. Suits are `spades`, `hearts`, `
 | `cccc(north)` | hand strength by the same article (Kaplan and Rubens), times 100 |
 | `score(vul, x4S, 10)` | declarer's score for an undoubled contract and a number of tricks; `vul` or `nv`, the contract with an `x` in front |
 | `imps(score(vul, x4S, 10) - 620)` | a score difference in IMPs |
+| `tricks(north, spades)` | the tricks North takes as declarer in spades with all four hands open (double dummy); the strain can also be `notrumps` |
 
 Everything from `controls` down also takes a suit, like `hcp` does.
 
@@ -139,6 +140,30 @@ takeout = hcp(south) >= 12 and hearts(south) <= 2 and spades(south) >= 3 and dia
 condition opening and takeout
 ```
 
+## Double dummy tricks
+
+`tricks(north, spades)` solves the deal, which takes far longer than anything else in a script: some tens of milliseconds for each deal that gets that far. The generator therefore checks every other part of an `and` first and solves only the deals that pass, whatever order you write them in. Give it something cheap to check:
+
+```
+produce 8
+condition spades(north) + spades(south) >= 9 and hcp(north) + hcp(south) <= 22 and tricks(north, spades) >= 10
+```
+
+Deals are solved on several processor cores at once. Eight deals like these take about a second; a script with nothing but `tricks` in its condition can take much longer. The hand viewer gives such a search thirty seconds, the statistics page five minutes.
+
+Together with `score` it answers questions about contracts:
+
+```
+produce 300
+balanced = shape{north, (4333) + (4432) + (5332)} and shape{south, (4333) + (4432) + (5332)}
+condition balanced and hcp(north) + hcp(south) == 25
+action
+  average "3NT makes" tricks(north, notrumps) >= 9,
+  average "Score not vulnerable" score(nv, x3N, tricks(north, notrumps))
+```
+
+Double dummy is not real play: declarer and the defenders see all the cards, so finesses never fail by guessing wrong and the opening lead is always the best one.
+
 ## Statistics
 
 The [statistics page](/en/deal-lab/) runs the same scripts over thousands of deals and counts instead of showing boards. The `action` line says what to count; several things are separated by commas.
@@ -164,11 +189,10 @@ fit = spades(north) + spades(south) >= 8 or hearts(north) + hearts(south) >= 8
 action average "Major fit" fit
 ```
 
-The page also says how many random deals it had to try, which tells you how rare your condition is. It counts up to a million deals and stops after a minute.
+The page also says how many random deals it had to try, which tells you how rare your condition is. It counts up to a million deals and stops after a minute, or after five minutes when the script uses `tricks`.
 
 ## What does not work here
 
-- `tricks` (double dummy tricks)
 - the print actions; you always get the deals themselves
 - doubled contracts in `score`, which Dealer does not have either
 

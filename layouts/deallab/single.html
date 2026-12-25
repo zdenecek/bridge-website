@@ -1,6 +1,7 @@
 {{ define "main" }}
+{{- $dealer := resources.Get "js/handviewer/dealer-worker.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2020" "externals" (slice "node:*")) | resources.Fingerprint "sha512" }}
 <h1 class="hv-lab-title">{{ .Title }}</h1>
 <p class="hv-lab-intro">{{ .Description }}</p>
-<div id="deallab" class="hv-lab" data-viewer="{{ "handviewer/" | relLangURL }}"></div>
+<div id="deallab" class="hv-lab" data-viewer="{{ "handviewer/" | relLangURL }}" data-dealer-worker="{{ $dealer.RelPermalink }}"></div>
 <noscript>{{ .Params.noscript }}</noscript>
 {{ end }}
