@@ -1,4 +1,5 @@
 import type { AuctionError } from './auction';
+import type { ScriptError } from './dealer';
 import type { HandError, Seat, Vul } from './model';
 
 const cs = {
@@ -27,6 +28,32 @@ const cs = {
   copyText: 'Kopírovat jako text',
   bbo: 'Otevřít v BBO',
   loadTitle: 'Načíst rozdání',
+  genTitle: 'Generátor rozdání',
+  genHelp: 'Zadejte, jak mají ruce vypadat: body a délky barev jako 15-17, 5+, 2- (nejvýš dvě) nebo 3. Prázdné pole znamená cokoli. Příklad: Sever 15-17 bodů a pravidelná rozloha, Jih krátká barva.',
+  genHcp: 'Body',
+  genShape: 'Rozloha',
+  genShapes: { '': 'jakákoli rozloha', bal: 'pravidelná (4333, 4432, 5332)', unbal: 'nepravidelná', short: 'krátká barva (singl nebo šikena)', major5: 'aspoň pětilist v drahé barvě', suit6: 'aspoň šestilist' } as Record<string, string>,
+  genCount: 'Počet rozdání',
+  genGo: 'Vygenerovat',
+  genClear: 'Vymazat podmínky',
+  genBusy: 'Hledám rozdání…',
+  genDone: (n: number) => `Vygenerováno rozdání: ${n}. Listujete nahoře nad diagramem nebo šipkami ← →.`,
+  genShort: (n: number, of: number) => `Našel jsem jen ${n} z ${of} rozdání. Podmínky jsou hodně přísné; zkuste to znovu nebo je uvolněte.`,
+  genNone: 'Takové rozdání jsem nenašel. Podmínky si odporují nebo jsou příliš přísné.',
+  genBad: 'Rozsah zapište jako 15-17, 5+, 2- nebo 3.',
+  downloadPbn: 'Stáhnout PBN',
+  genTabRules: 'Podmínky',
+  genTabScript: 'Skript',
+  genFromRules: 'Převést podmínky na skript',
+  genExamples: 'Příklady…',
+  genExampleNames: { ntShort: '1BT proti krátké barvě', weakTwo: 'Slabé dva v drahé barvě', slam: 'Slemová zóna s fitem v drahé', predeal: 'Jih má dané karty' } as Record<string, string>,
+  genScriptHelp: 'Jazyk programu Dealer, který čte i BBO: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, spojky and, or, not a vlastní názvy (nt = …). Řádek produce určuje počet rozdání, dealer a vulnerable rozdávajícího a stav her. Zdvihy double dummy, score a tiskové akce tu nefungují.',
+  scriptError: (e: ScriptError) => `Řádek ${e.line}: ` + (e.code === 'name' ? `neznámý název „${e.text}“.`
+    : e.code === 'unsupported' ? `funkce ${e.text} tu není podporovaná.`
+    : e.code === 'shape' ? `rozloze „${e.text}“ nerozumím (např. any 4432 + 5xxx).`
+    : e.code === 'card' ? `kartě „${e.text}“ nerozumím (např. AS nebo SA).`
+    : e.code === 'predeal' ? 'predeal dává někomu víc než 13 karet nebo stejnou kartu dvakrát.'
+    : e.text ? `nečekané „${e.text}“.` : 'skript končí uprostřed výrazu.'),
   dealTitle: 'Karty',
   solver: 'Otevřít v BridgeSolveru',
   cards: (n: number) => `${n} / 13`,
@@ -164,6 +191,32 @@ const en: typeof cs = {
   copyText: 'Copy as text',
   bbo: 'Open in BBO',
   loadTitle: 'Load deals',
+  genTitle: 'Deal generator',
+  genHelp: 'Say what the hands should look like: points and suit lengths as 15-17, 5+, 2- (at most two) or 3. An empty field means anything. Example: North 15-17 points and balanced, South a short suit.',
+  genHcp: 'HCP',
+  genShape: 'Shape',
+  genShapes: { '': 'any shape', bal: 'balanced (4333, 4432, 5332)', unbal: 'unbalanced', short: 'short suit (singleton or void)', major5: '5+ card major', suit6: '6+ card suit' },
+  genCount: 'Number of deals',
+  genGo: 'Generate',
+  genClear: 'Clear rules',
+  genBusy: 'Looking for deals…',
+  genDone: (n) => `Generated ${n} ${n === 1 ? 'deal' : 'deals'}. Step through them above the diagram or with ← →.`,
+  genShort: (n, of) => `Found only ${n} of ${of} deals. The rules are very strict; try again or loosen them.`,
+  genNone: 'No such deal found. The rules contradict each other or are too strict.',
+  genBad: 'Write a range as 15-17, 5+, 2- or 3.',
+  downloadPbn: 'Download PBN',
+  genTabRules: 'Rules',
+  genTabScript: 'Script',
+  genFromRules: 'Turn the rules into a script',
+  genExamples: 'Examples…',
+  genExampleNames: { ntShort: '1NT opposite a short suit', weakTwo: 'Weak two in a major', slam: 'Slam zone with a major fit', predeal: 'South holds given cards' },
+  genScriptHelp: 'The language of the Dealer program, which BBO reads too: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, the words and, or, not, and your own names (nt = …). A produce line sets the number of deals, dealer and vulnerable set those. Double dummy tricks, score and the print actions do not work here.',
+  scriptError: (e) => `Line ${e.line}: ` + (e.code === 'name' ? `unknown name “${e.text}”.`
+    : e.code === 'unsupported' ? `${e.text} is not supported here.`
+    : e.code === 'shape' ? `cannot read the shape “${e.text}” (e.g. any 4432 + 5xxx).`
+    : e.code === 'card' ? `cannot read the card “${e.text}” (e.g. AS or SA).`
+    : e.code === 'predeal' ? 'predeal gives a player more than 13 cards or the same card twice.'
+    : e.text ? `unexpected “${e.text}”.` : 'the script ends in the middle of an expression.'),
   dealTitle: 'Cards',
   solver: 'Open in BridgeSolver',
   cards: (n) => `${n} / 13`,

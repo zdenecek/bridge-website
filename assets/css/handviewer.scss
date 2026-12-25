@@ -712,6 +712,53 @@ body.hv-body .hv-link {
 
 .hv-panel-body > .hv-help:empty { display: none; }
 
+.hv-gen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hv-gen[hidden] { display: none; }
+.hv-gen-tabs { grid-template-columns: repeat(2, 1fr); margin: 0; }
+
+.hv-script {
+  width: 100%;
+  resize: vertical;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.hv-gen-row {
+  display: grid;
+  grid-template-columns: 2rem 1.4fr repeat(4, 1fr);
+  gap: 0.3rem;
+  align-items: center;
+
+  .hv-input { width: 100%; padding: 0.35em 0.4em; font-size: 0.85rem; }
+  select { grid-column: 2 / -1; }
+  .hv-seat { cursor: default; }
+}
+
+.hv-gen-head {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--hv-muted);
+  text-align: center;
+
+  > span:last-child { display: none; }
+}
+
+.hv-gen-go {
+  align-items: center;
+
+  label { font-size: 0.75rem; color: var(--hv-muted); font-weight: 600; }
+  .hv-board-num { width: 4.5rem; }
+  .hv-btn[hidden] { display: none; }
+}
+
 .hv-meta {
   display: grid;
   grid-template-columns: 5.5rem 1fr 1fr;

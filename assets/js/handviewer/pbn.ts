@@ -1,5 +1,5 @@
 import { type Annotation, type Call, illegalCalls, isComplete, normalizeCall } from './auction';
-import { type Deal, SEATS, type Seat, type Vul, emptyDeal, parsePbn } from './model';
+import { type Deal, SEATS, type Seat, type Vul, emptyDeal, parsePbn, toPbn } from './model';
 
 const VUL: Record<string, Vul> = { none: 'None', love: 'None', '-': 'None', ns: 'NS', ew: 'EW', all: 'All', both: 'All' };
 
@@ -97,4 +97,16 @@ export function parsePbnFile(text: string): Deal[] {
     deals.push(deal);
   }
   return deals;
+}
+
+/** A set of deals as a PBN file that dealing programs and BBO can read. */
+export function toPbnFile(deals: Deal[], event: string): string {
+  return deals.map((deal, i) => [
+    `[Event "${event.replace(/"/g, "'")}"]`,
+    `[Board "${deal.board ?? i + 1}"]`,
+    `[Dealer "${deal.dealer}"]`,
+    `[Vulnerable "${deal.vul}"]`,
+    `[Deal "${toPbn(deal)}"]`,
+    '',
+  ].join('\r\n')).join('\r\n');
 }

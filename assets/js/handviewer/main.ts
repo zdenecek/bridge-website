@@ -1,7 +1,9 @@
 import { type Call, STRAINS, contract, formatAuction, isComplete, isLegal, parseAuction } from './auction';
 import { h } from './dom';
 import { dealImage, pollImage } from './image';
-import { decodePbn, parsePbnFile } from './pbn';
+import { decodePbn, parsePbnFile, toPbnFile } from './pbn';
+import { EXAMPLES, type Rule, SHAPES, type Shape, anyRule, parseRange, ruleScript } from './generator';
+import { compile, run } from './dealer';
 import { readPhoto } from './photo';
 import { isBridgeWebs, loadBridgeWebs } from './bridgewebs';
 import { isGoodLuck, loadGoodLuck } from './goodluck';
@@ -567,6 +569,116 @@ function mount(root: HTMLElement) {
     refresh();
   }
 
+  const genStatus = h('p', { class: 'hv-help', 'aria-live': 'polite' });
+  const genRows = SEATS.map((seat) => {
+    const field = (label: string, placeholder: string) => h('input', { class: 'hv-input', autocomplete: 'off', inputmode: 'text', placeholder, 'aria-label': `${t.seats[seat]}: ${label}` });
+    const hcpIn = field(t.genHcp, '15-17');
+    const lenIn = SUITS.map((suit) => field(SUIT_GLYPH[suit], '5+'));
+    const shapeIn = h('select', { class: 'hv-input', 'aria-label': `${t.seats[seat]}: ${t.genShape}` }, SHAPES.map((sh) => h('option', { value: sh }, t.genShapes[sh])));
+    const rule = (): Rule | null => {
+      const out = anyRule();
+      const read = (input: HTMLInputElement, max: number) => {
+        const r = parseRange(input.value, max);
+        input.toggleAttribute('aria-invalid', !r);
+        return r;
+      };
+      const hcp = read(hcpIn, 37);
+      const lens = lenIn.map((input) => read(input, 13));
+      if (!hcp || lens.some((r) => !r)) return null;
+      out.hcp = hcp;
+      SUITS.forEach((suit, i) => (out.len[suit] = lens[i]!));
+      out.shape = shapeIn.value as Shape;
+      return out;
+    };
+    const clear = () => {
+      for (const input of [hcpIn, ...lenIn]) { input.value = ''; input.removeAttribute('aria-invalid'); }
+      shapeIn.value = '';
+    };
+    return { seat, rule, clear, el: h('div', { class: 'hv-gen-row' }, h('span', { class: 'hv-seat', title: t.seats[seat] }, seat), hcpIn, lenIn, shapeIn) };
+  });
+  const readRules = () => {
+    const rules = genRows.map((r) => r.rule());
+    return rules.some((r) => !r) ? null : Object.fromEntries(SEATS.map((seat, i) => [seat, rules[i]!])) as Record<Seat, Rule>;
+  };
+  const scriptIn = h('textarea', { class: 'hv-input hv-script', rows: 9, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': t.genTabScript, placeholder: EXAMPLES.ntShort });
+  scriptIn.value = stored(localStorage, 'hv-gen-script') ?? '';
+  scriptIn.addEventListener('input', () => store(localStorage, 'hv-gen-script', scriptIn.value));
+  const setScript = (text: string) => {
+    scriptIn.value = text;
+    store(localStorage, 'hv-gen-script', text);
+    genStatus.textContent = '';
+  };
+  const fromRules = h('button', { type: 'button', class: 'hv-btn' }, t.genFromRules);
+  fromRules.addEventListener('click', () => {
+    const rules = readRules();
+    if (rules) setScript(ruleScript(rules));
+    else genStatus.textContent = t.genBad;
+  });
+  const exampleIn = h('select', { class: 'hv-input', 'aria-label': t.genExamples },
+    h('option', { value: '' }, t.genExamples), Object.keys(EXAMPLES).map((id) => h('option', { value: id }, t.genExampleNames[id])));
+  exampleIn.addEventListener('change', () => {
+    if (exampleIn.value) setScript(EXAMPLES[exampleIn.value]!);
+    exampleIn.value = '';
+  });
+  const rulesPane = h('div', { class: 'hv-gen' });
+  const scriptPane = h('div', { class: 'hv-gen' }, scriptIn, h('div', { class: 'hv-buttons' }, exampleIn, fromRules), h('p', { class: 'hv-help' }, t.genScriptHelp));
+  let genTab = stored(localStorage, 'hv-gen-tab') === 'script' ? 'script' : 'rules';
+  const genTabs = (['rules', 'script'] as const).map((id) => {
+    const b = h('button', { type: 'button', class: 'hv-tab', 'aria-pressed': 'false' }, id === 'rules' ? t.genTabRules : t.genTabScript);
+    b.addEventListener('click', () => { genTab = id; store(localStorage, 'hv-gen-tab', id); showGenTab(); });
+    return { id, b };
+  });
+  function showGenTab() {
+    rulesPane.hidden = genTab !== 'rules';
+    scriptPane.hidden = genTab !== 'script';
+    genClear.hidden = genTab !== 'rules';
+    for (const { id, b } of genTabs) b.setAttribute('aria-pressed', String(id === genTab));
+  }
+  const genCount = h('input', { type: 'number', min: 1, max: 200, value: 8, inputmode: 'numeric', class: 'hv-input hv-board-num', id: 'hv-gen-count' });
+  const genBtn = h('button', { type: 'button', class: 'hv-btn hv-btn-primary' }, t.genGo);
+  const genClear = h('button', { type: 'button', class: 'hv-btn' }, t.genClear);
+  const pbnSave = h('button', { type: 'button', class: 'hv-btn', hidden: true }, t.downloadPbn);
+  genClear.addEventListener('click', () => { genRows.forEach((r) => r.clear()); genStatus.textContent = ''; });
+  genBtn.addEventListener('click', async () => {
+    const rules = genTab === 'rules' ? readRules() : null;
+    if (genTab === 'rules' && !rules) {
+      genStatus.textContent = t.genBad;
+      return;
+    }
+    const program = compile(rules ? ruleScript(rules) : scriptIn.value);
+    if ('error' in program) {
+      genStatus.textContent = t.scriptError(program.error);
+      return;
+    }
+    const count = Math.max(1, Math.min(200, Math.round(program.produce ?? Number(genCount.value)) || 8));
+    genBtn.disabled = true;
+    genStatus.textContent = t.genBusy;
+    const found = await run(program, count);
+    genBtn.disabled = false;
+    if (!found.length) {
+      genStatus.textContent = t.genNone;
+      return;
+    }
+    const list = found.map((hands, i) => {
+      const next = emptyDeal(i + 1);
+      next.hands = hands;
+      if (program.dealer) next.dealer = program.dealer;
+      if (program.vul) next.vul = program.vul;
+      return next;
+    });
+    setBoards(list, t.genTitle);
+    pbnInfo.textContent = '';
+    store(sessionStorage, 'hv-pbn', JSON.stringify({ name: t.genTitle, text: toPbnFile(list, t.genTitle) }));
+    await showBoard(0);
+    genStatus.textContent = found.length < count ? t.genShort(found.length, count) : t.genDone(found.length);
+  });
+  pbnSave.addEventListener('click', () => {
+    const list = boards.filter((d): d is Deal => !!d);
+    const a = h('a', { href: URL.createObjectURL(new Blob([toPbnFile(list, t.genTitle)], { type: 'application/x-pbn' })), download: `${t.board}-1-${list.length}.pbn`.toLowerCase() });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
   const boardSelect = h('select', { class: 'hv-input', 'aria-label': t.board });
   boardSelect.addEventListener('change', () => showBoard(Number(boardSelect.value)));
   const stepBtn = (label: string, step: number, title: string) => {
@@ -826,7 +938,18 @@ function mount(root: HTMLElement) {
       h('p', { class: 'hv-help' }, t.auctionHelp),
     ));
   const tdPanel = panel('td', t.tdTitle, false, tdBox);
-  const editor = h('section', { class: 'hv-editor', 'aria-label': t.edit }, pollPanel, loadPanel, dealPanel, auctionPanel, tdPanel);
+  const genPanel = panel('gen', t.genTitle, false,
+    h('div', { class: 'hv-tabs hv-gen-tabs', role: 'group' }, genTabs.map((x) => x.b)),
+    rulesPane, scriptPane,
+    h('div', { class: 'hv-buttons hv-gen-go' }, h('label', { for: 'hv-gen-count' }, t.genCount), genCount, genBtn, genClear, pbnSave),
+    genStatus);
+  rulesPane.append(
+    h('p', { class: 'hv-help' }, t.genHelp),
+    h('div', { class: 'hv-gen-row hv-gen-head' }, h('span', {}), h('span', {}, t.genHcp),
+      SUITS.map((suit) => h('span', { class: `hv-suit-${suit.toLowerCase()}` }, SUIT_GLYPH[suit])), h('span', {})),
+    ...genRows.map((r) => r.el));
+  showGenTab();
+  const editor = h('section', { class: 'hv-editor', 'aria-label': t.edit }, pollPanel, loadPanel, genPanel, dealPanel, auctionPanel, tdPanel);
 
   root.replaceChildren(
     h('section', { class: 'hv-view' }, boardBar, view,
@@ -843,6 +966,7 @@ function mount(root: HTMLElement) {
     editBtn.setAttribute('aria-pressed', String(editing));
     tdPanel.classList.toggle('hv-panel-on', deal.td.auction || deal.td.revoke);
     boardBar.hidden = boards.length < 2;
+    pbnSave.hidden = boards.length < 2 || boards.some((d) => !d);
     if (boards.length > 1) {
       boardSelect.value = String(boardIndex);
       prevBoard.disabled = boardIndex === 0;
