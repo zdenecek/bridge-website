@@ -18,6 +18,8 @@ Rozdání můžete načíst několika způsoby:
 
 U kompletního rozdání se hned spočítá double dummy tabulka a par. Tlačítkem Sehrát si zahrajete libovolný závazek: u každé karty vidíte, kolik zdvihů po ní strana na tahu získá. V režimu Auto hrajete za hlavního hráče bez nápovědy a obránci hrají sami, vždy nejlepší kartou. Jejich karty můžete i skrýt.
 
+Generátor rozdání vyrobí sadu rozdání podle zadaných podmínek, třeba zahájení 1BT proti krátké barvě, a uloží ji jako soubor PBN. Na všechno, co formulář neumí, jsou [skripty](/clanky/skripty-generatoru-rozdani/).
+
 Do rozdání jde zapsat dražbu i s alerty a poznámkami. Režim Anketa připraví obrázek s rukou jednoho hráče a jednoduchou otázkou typu „Vaše hláška?“ nebo „Co vynesete?“.
 
 Odkaz na stránku vždy obsahuje celé rozdání, takže ho stačí zkopírovat a poslat. Diagram jde také zkopírovat nebo stáhnout jako obrázek.

@@ -18,6 +18,8 @@ You can load a deal in several ways:
 
 For a complete deal the double dummy table and par are worked out straight away. With the Play button you can play any contract: each card shows how many tricks the side to play ends with after it. In Auto mode you play as declarer without that help and the defenders play themselves, always a best card. You can also hide their cards.
 
+The deal generator makes a set of deals that fit rules you choose, such as a 1NT opening opposite a short suit, and saves them as a PBN file. For anything the form cannot express there are [scripts](/en/software/deal-generator-scripts/).
+
 You can enter the auction with alerts and notes. The Poll mode makes an image with one player's hand and a plain question such as "Your call?" or "What is your lead?".
 
 The page link always holds the whole deal, so you can just copy and send it. The diagram can also be copied or downloaded as an image.

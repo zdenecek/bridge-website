@@ -46,6 +46,9 @@ const cs = {
   genTabScript: 'Skript',
   genFromRules: 'Převést podmínky na skript',
   genExamples: 'Příklady…',
+  genDocs: 'Jak psát skripty',
+  genDocsUrl: '/clanky/skripty-generatoru-rozdani/',
+  genManual: 'Manuál Dealeru (anglicky)',
   genExampleNames: { ntShort: '1BT proti krátké barvě', weakTwo: 'Slabé dva v drahé barvě', slam: 'Slemová zóna s fitem v drahé', predeal: 'Jih má dané karty' } as Record<string, string>,
   genScriptHelp: 'Jazyk programu Dealer, který čte i BBO: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, spojky and, or, not a vlastní názvy (nt = …). Řádek produce určuje počet rozdání, dealer a vulnerable rozdávajícího a stav her. Zdvihy double dummy, score a tiskové akce tu nefungují.',
   scriptError: (e: ScriptError) => `Řádek ${e.line}: ` + (e.code === 'name' ? `neznámý název „${e.text}“.`
@@ -209,6 +212,9 @@ const en: typeof cs = {
   genTabScript: 'Script',
   genFromRules: 'Turn the rules into a script',
   genExamples: 'Examples…',
+  genDocs: 'How to write scripts',
+  genDocsUrl: '/en/software/deal-generator-scripts/',
+  genManual: 'Dealer manual',
   genExampleNames: { ntShort: '1NT opposite a short suit', weakTwo: 'Weak two in a major', slam: 'Slam zone with a major fit', predeal: 'South holds given cards' },
   genScriptHelp: 'The language of the Dealer program, which BBO reads too: hcp(north), spades(south), shape(north, any 4432 + 5xxx), hascard(west, AS), controls, losers, top5, predeal, the words and, or, not, and your own names (nt = …). A produce line sets the number of deals, dealer and vulnerable set those. Double dummy tricks, score and the print actions do not work here.',
   scriptError: (e) => `Line ${e.line}: ` + (e.code === 'name' ? `unknown name “${e.text}”.`

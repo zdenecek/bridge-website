@@ -621,7 +621,10 @@ function mount(root: HTMLElement) {
     exampleIn.value = '';
   });
   const rulesPane = h('div', { class: 'hv-gen' });
-  const scriptPane = h('div', { class: 'hv-gen' }, scriptIn, h('div', { class: 'hv-buttons' }, exampleIn, fromRules), h('p', { class: 'hv-help' }, t.genScriptHelp));
+  const scriptPane = h('div', { class: 'hv-gen' }, scriptIn, h('div', { class: 'hv-buttons' }, exampleIn, fromRules), h('p', { class: 'hv-help' }, t.genScriptHelp),
+    h('div', { class: 'hv-view-links' },
+      h('a', { class: 'hv-link', href: t.genDocsUrl, target: '_blank' }, t.genDocs),
+      h('a', { class: 'hv-link', href: 'https://www.bridgebase.com/tools/dealer/Manual/input.html', target: '_blank', rel: 'noopener' }, t.genManual)));
   let genTab = stored(localStorage, 'hv-gen-tab') === 'script' ? 'script' : 'rules';
   const genTabs = (['rules', 'script'] as const).map((id) => {
     const b = h('button', { type: 'button', class: 'hv-tab', 'aria-pressed': 'false' }, id === 'rules' ? t.genTabRules : t.genTabScript);
