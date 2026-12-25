@@ -221,6 +221,23 @@ export function completeLastHand(deal: Deal): Seat | null {
   return seat;
 }
 
+/** Deals every card nobody holds at random among the hands short of 13; null if a card is held twice. */
+export function dealRest(hands: Record<Seat, Hand>): Record<Seat, Hand> | null {
+  const deal = { hands: structuredClone(hands) } as Deal;
+  if (duplicates(deal).length) return null;
+  const owners = cardOwners(deal);
+  const free = SUITS.flatMap((s) => [...RANKS].map((r) => [s, r] as const)).filter(([s, r]) => !owners.has(s + r));
+  for (let i = free.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [free[i], free[j]] = [free[j]!, free[i]!];
+  }
+  for (const seat of SEATS) {
+    const hand = deal.hands[seat];
+    for (const [s, r] of free.splice(0, 13 - handSize(hand))) hand[s] = sortRanks(hand[s] + r);
+  }
+  return deal.hands;
+}
+
 export function randomHands(): Record<Seat, Hand> {
   const cards = SUITS.flatMap((s) => [...RANKS].map((r) => [s, r] as const));
   for (let i = cards.length - 1; i > 0; i--) {

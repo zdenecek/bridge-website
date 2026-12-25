@@ -12,9 +12,10 @@ import { type DdView, SUIT_GLYPH, auctionTable, callParts, diagram, pollView } f
 import { type Play, type PlayContract, contractCode, parseContractCode } from 'bridge-play';
 import { defineBridgePlay } from 'bridge-play/element';
 import { texts } from './i18n';
+import { bboUrl, dealText } from './share';
 import {
   type Deal, type Seat, RANKS, SEATS, SUITS, VULS, type Vul,
-  boardDealer, boardVul, cardOwners, completeLastHand, dealShape, duplicates, emptyDeal, emptyHand,
+  boardDealer, boardVul, cardOwners, completeLastHand, dealRest, dealShape, duplicates, emptyDeal, emptyHand,
   handSize, handToString, parseHand, parsePbn, randomHands, sortRanks, toPbn,
 } from './model';
 
@@ -122,7 +123,21 @@ async function copy(text: string, button: HTMLButtonElement, done: string) {
 
 function mount(root: HTMLElement) {
   const t = texts(document.documentElement.lang);
-  let deal = readHash() ?? exampleDeal();
+  const linked = readHash();
+  let deal = linked ?? exampleDeal();
+  const stored = (store: Storage, k: string) => { try { return store.getItem(k); } catch { return null; } };
+  const store = (s: Storage, k: string, v: string) => { try { s.setItem(k, v); } catch { /* storage off */ } };
+  /** A deal that came by link opens as a plain view; the editor is one click away. */
+  let editing = (stored(sessionStorage, 'hv-edit') ?? (linked ? '0' : '1')) === '1';
+  const panelState = JSON.parse(stored(localStorage, 'hv-panels') ?? '{}') as Record<string, boolean>;
+  const panel = (id: string, title: string, open: boolean, ...children: (Node | Node[])[]) => {
+    const el = h('details', { class: 'hv-panel', open: panelState[id] ?? open }, h('summary', {}, title), h('div', { class: 'hv-panel-body' }, children));
+    el.addEventListener('toggle', () => {
+      panelState[id] = el.open;
+      store(localStorage, 'hv-panels', JSON.stringify(panelState));
+    });
+    return el;
+  };
   let selected: number | null = null;
   let active: Seat = 'N';
 
@@ -229,16 +244,26 @@ function mount(root: HTMLElement) {
   const tdRevoke = h('input', { type: 'checkbox' });
   tdAuction.addEventListener('change', () => { deal.td.auction = tdAuction.checked; refresh(); });
   tdRevoke.addEventListener('change', () => { deal.td.revoke = tdRevoke.checked; refresh(); });
-  const tdBox = h('fieldset', { class: 'hv-td' },
-    h('legend', {}, t.tdTitle),
+  const tdBox = h('div', { class: 'hv-td' },
     h('label', { class: 'hv-toggle' }, tdAuction, t.tdAuction),
     h('label', { class: 'hv-toggle' }, tdRevoke, t.tdRevoke),
     h('p', { class: 'hv-help' }, t.tdHelp));
   const hcpToggle = toggle(t.showHcp, 'hcp');
   const ddToggle = toggle(t.showDd, 'dd');
   const solver = h('a', { class: 'hv-link', target: '_blank', rel: 'noopener' }, t.solver);
-  const copyLink = h('button', { type: 'button', class: 'hv-link' }, t.copyLink);
-  copyLink.addEventListener('click', () => copy(location.href, copyLink, t.copied));
+  const bbo = h('a', { class: 'hv-link', target: '_blank', rel: 'noopener' }, t.bbo);
+  /** The link to pass on: the share page, which gives chat apps a picture of the deal and opens this page. */
+  const shareUrl = () => (root.dataset.share && location.hash.length > 1
+    ? `${root.dataset.share}?${location.hash.slice(1)}${document.documentElement.lang.startsWith('cs') ? '' : '&l=en'}`
+    : location.href);
+  const copyLink = h('button', { type: 'button', class: 'hv-btn' }, t.copyLink);
+  copyLink.addEventListener('click', () => copy(shareUrl(), copyLink, t.copied));
+  const copyText = h('button', { type: 'button', class: 'hv-btn' }, t.copyText);
+  copyText.addEventListener('click', () => copy(dealText(deal, t, shareUrl()), copyText, t.copied));
+  const nativeShare = h('button', { type: 'button', class: 'hv-btn hv-btn-primary', hidden: !navigator.share }, t.shareNative);
+  nativeShare.addEventListener('click', () => {
+    navigator.share({ title: deal.title ?? (deal.board ? `${t.board} ${deal.board}` : document.title), url: shareUrl() }).catch(() => { /* closed */ });
+  });
 
   const flash = (b: HTMLButtonElement, text: string) => {
     const label = b.textContent;
@@ -250,7 +275,7 @@ function mount(root: HTMLElement) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const copyImage = h('button', { type: 'button', class: 'hv-link' }, t.copyImage);
+  const copyImage = h('button', { type: 'button', class: 'hv-btn' }, t.copyImage);
   copyImage.addEventListener('click', async () => {
     const blob = deal.poll ? pollImage(deal, t, play) : dealImage(deal, t, imageDd());
     try {
@@ -261,7 +286,7 @@ function mount(root: HTMLElement) {
       flash(copyImage, t.imageSaved);
     }
   });
-  const downloadImage = h('button', { type: 'button', class: 'hv-link' }, t.downloadImage);
+  const downloadImage = h('button', { type: 'button', class: 'hv-btn' }, t.downloadImage);
   downloadImage.addEventListener('click', async () => download(await (deal.poll ? pollImage(deal, t, play) : dealImage(deal, t, imageDd()))));
 
   const boardInput = h('input', { type: 'number', min: 1, max: 999, inputmode: 'numeric', class: 'hv-input hv-board-num' });
@@ -644,10 +669,20 @@ function mount(root: HTMLElement) {
     b.addEventListener('click', onClick);
     return b;
   };
-  const completeBtn = button(t.complete, () => { completeLastHand(deal); refresh(); });
+  /** The hands as they stood before the rest was dealt, so another click deals the rest afresh. */
+  let rest: { base: Deal['hands']; result: string } | null = null;
+  const restBase = () => (rest && rest.result === toPbn(deal) ? rest.base : null);
+  const restBtn = button(t.dealRest, () => {
+    const base = restBase() ?? structuredClone(deal.hands);
+    const hands = dealRest(base);
+    if (!hands) return;
+    deal.hands = hands;
+    rest = { base, result: toPbn(deal) };
+    refresh();
+  });
   const actions = h('div', { class: 'hv-buttons' },
     button(t.random, () => { deal.hands = randomHands(); deal.auction = []; deal.notes = []; refresh(); }, 'hv-btn hv-btn-primary'),
-    completeBtn,
+    restBtn,
     button(t.clear, () => {
       for (const seat of SEATS) deal.hands[seat] = emptyHand();
       deal.auction = [];
@@ -661,10 +696,15 @@ function mount(root: HTMLElement) {
   view.addEventListener('click', (e) => {
     const target = e.target as Element;
     const seat = target.closest<HTMLElement>('.hv-hand')?.dataset.seat as Seat | undefined;
-    if (seat && !play) handInputs[seat].focus();
+    if (!editing) return;
+    if (seat && !play) {
+      dealPanel.open = true;
+      handInputs[seat].focus();
+    }
     const index = target.closest<HTMLElement>('[data-index]')?.dataset.index;
     if (index !== undefined) {
       selected = Number(index);
+      auctionPanel.open = true;
       refresh();
       noteInput.focus();
     }
@@ -673,7 +713,23 @@ function mount(root: HTMLElement) {
   const pollBtn = h('button', { type: 'button', class: 'hv-play-toggle' }, t.poll);
   pollBtn.addEventListener('click', () => {
     deal.poll = deal.poll ? null : defaultPoll(deal, play);
+    if (deal.poll) setEditing(true);
     refresh();
+  });
+
+  const editBtn = h('button', { type: 'button', class: 'hv-play-toggle hv-edit-toggle' }, `✎ ${t.edit}`);
+  function setEditing(on: boolean) {
+    editing = on;
+    store(sessionStorage, 'hv-edit', on ? '1' : '0');
+  }
+  editBtn.addEventListener('click', () => { setEditing(!editing); refresh(); });
+  const shareBtn = h('button', { type: 'button', class: 'hv-play-toggle', 'aria-pressed': 'false', 'aria-controls': 'hv-share' }, t.share);
+  const sharePanel = h('div', { class: 'hv-share', id: 'hv-share', hidden: true },
+    h('div', { class: 'hv-buttons' }, nativeShare, copyLink, copyImage, downloadImage, copyText),
+    h('div', { class: 'hv-view-links' }, solver, bbo));
+  shareBtn.addEventListener('click', () => {
+    sharePanel.hidden = !sharePanel.hidden;
+    shareBtn.setAttribute('aria-pressed', String(!sharePanel.hidden));
   });
 
   const pollYou = h('select', { class: 'hv-input' }, SEATS.map((seat) => h('option', { value: seat }, t.seats[seat])));
@@ -707,8 +763,7 @@ function mount(root: HTMLElement) {
   hidePlayedBox.addEventListener('change', edit((q) => (q.hidePlayed = hidePlayedBox.checked)));
   const hidePlayedRow = h('label', { class: 'hv-toggle' }, hidePlayedBox, t.hidePlayed);
   pollQuestion.addEventListener('input', edit((q) => (q.question = pollQuestion.value.trim() ? pollQuestion.value : '')));
-  const pollEditor = h('fieldset', { class: 'hv-poll-edit' },
-    h('legend', {}, t.poll),
+  const pollEditor = h('div', { class: 'hv-poll-edit' },
     h('div', { class: 'hv-poll-row' },
       h('label', {}, h('span', {}, t.pollYou), pollYou),
       h('label', {}, h('span', {}, t.pollForm), pollForm),
@@ -722,7 +777,7 @@ function mount(root: HTMLElement) {
 
   function syncPollEditor() {
     const q = deal.poll;
-    pollEditor.hidden = !q;
+    pollPanel.hidden = !q;
     if (!q) return;
     const focused = document.activeElement;
     pollYou.value = q.you;
@@ -738,47 +793,55 @@ function mount(root: HTMLElement) {
     hidePlayedRow.hidden = !pollCardsInput.value.trim();
   }
 
+  const pollPanel = panel('poll', t.poll, true, pollEditor);
+  const loadPanel = panel('load', t.loadTitle, true,
+    h('div', { class: 'hv-buttons' }, loadBtn, fileInput, photoBtn, photoInput, tcBtn, allBtn),
+    tcRow,
+    pbnInfo,
+    h('p', { class: 'hv-help' }, photoUrl ? t.loadHelpPhoto : t.loadHelp));
+  const dealPanel = panel('deal', t.dealTitle, true,
+    h('div', { class: 'hv-meta' },
+      h('label', {}, h('span', {}, t.board), boardInput),
+      h('label', {}, h('span', {}, t.dealer), dealerSelect),
+      h('label', {}, h('span', {}, t.vul), vulSelect),
+    ),
+    h('fieldset', { class: 'hv-hands' }, h('legend', {}, t.hands), handRows, h('p', { class: 'hv-help' }, t.handHelp)),
+    h('details', { class: 'hv-picker', open: true },
+      h('summary', {}, t.picker),
+      h('p', { class: 'hv-help' }, t.pickerHelp),
+      h('div', { class: 'hv-tabs', role: 'group' }, seatTabs),
+      h('div', { class: 'hv-pick-grid' }, pickerRows),
+    ),
+    h('div', { class: 'hv-pbn-row' },
+      h('label', { for: 'hv-pbn' }, t.pbn),
+      h('div', { class: 'hv-pbn-line' }, pbnInput, pbnCopy),
+      pbnError,
+    ),
+    actions,
+    h('p', { class: 'hv-help' }, t.dealRestHelp));
+  const auctionPanel = panel('auction', t.auction, true,
+    h('div', { class: 'hv-auction-edit' },
+      h('label', { for: 'hv-auction', class: 'hv-sr' }, t.auction),
+      auctionInput, auctionError, biddingBox, annotRow, annotHelp,
+      h('p', { class: 'hv-help' }, t.auctionHelp),
+    ));
+  const tdPanel = panel('td', t.tdTitle, false, tdBox);
+  const editor = h('section', { class: 'hv-editor', 'aria-label': t.edit }, pollPanel, loadPanel, dealPanel, auctionPanel, tdPanel);
+
   root.replaceChildren(
     h('section', { class: 'hv-view' }, boardBar, view,
-      h('div', { class: 'hv-view-opts' }, hcpToggle.el, ddToggle.el, h('span', { class: 'hv-mode-btns' }, pollBtn, playBtn)),
-      status, h('div', { class: 'hv-view-links' }, copyImage, downloadImage, copyLink, solver)),
-    h('section', { class: 'hv-editor' },
-      pollEditor,
-      h('div', { class: 'hv-load' },
-        h('div', { class: 'hv-buttons' }, loadBtn, fileInput, photoBtn, photoInput, tcBtn, allBtn),
-        tcRow,
-        pbnInfo,
-        h('p', { class: 'hv-help' }, photoUrl ? t.loadHelpPhoto : t.loadHelp),
-      ),
-      h('div', { class: 'hv-meta' },
-        h('label', {}, h('span', {}, t.board), boardInput),
-        h('label', {}, h('span', {}, t.dealer), dealerSelect),
-        h('label', {}, h('span', {}, t.vul), vulSelect),
-      ),
-      h('fieldset', { class: 'hv-hands' }, h('legend', {}, t.hands), handRows, h('p', { class: 'hv-help' }, t.handHelp)),
-      h('details', { class: 'hv-picker', open: true },
-        h('summary', {}, t.picker),
-        h('p', { class: 'hv-help' }, t.pickerHelp),
-        h('div', { class: 'hv-tabs', role: 'group' }, seatTabs),
-        h('div', { class: 'hv-pick-grid' }, pickerRows),
-      ),
-      h('div', { class: 'hv-auction-edit' },
-        h('label', { for: 'hv-auction' }, t.auction),
-        auctionInput, auctionError, biddingBox, annotRow, annotHelp,
-        h('p', { class: 'hv-help' }, t.auctionHelp),
-      ),
-      tdBox,
-      h('div', { class: 'hv-pbn-row' },
-        h('label', { for: 'hv-pbn' }, t.pbn),
-        h('div', { class: 'hv-pbn-line' }, pbnInput, pbnCopy),
-        pbnError,
-
-      ),
-      actions,
-    ),
+      h('div', { class: 'hv-bar' }, playBtn, pollBtn, shareBtn, editBtn),
+      sharePanel,
+      h('div', { class: 'hv-view-opts' }, hcpToggle.el, ddToggle.el),
+      status),
+    editor,
   );
 
   function refresh() {
+    root.classList.toggle('hv-editing', editing);
+    editor.hidden = !editing;
+    editBtn.setAttribute('aria-pressed', String(editing));
+    tdPanel.classList.toggle('hv-panel-on', deal.td.auction || deal.td.revoke);
     boardBar.hidden = boards.length < 2;
     if (boards.length > 1) {
       boardSelect.value = String(boardIndex);
@@ -862,13 +925,19 @@ function mount(root: HTMLElement) {
     renderView();
     status.replaceChildren(
       ...dups.map(([card, seats]) => h('span', { class: 'hv-warn' }, t.dup(SUIT_GLYPH[card[0] as 'S'] + card[1], seats.join(', ')))),
-      shape.kind === 'full' ? t.done : shape.kind === 'ending' ? t.ending(shape.cards) : shape.kind === 'partial' ? t.missing(shape.missing) : '',
+      !editing || shape.kind === 'clash' ? '' : shape.kind === 'full' ? t.done : shape.kind === 'ending' ? t.ending(shape.cards) : t.missing(shape.missing),
       ddStatus,
     );
     status.classList.toggle('hv-ok', complete || shape.kind === 'ending');
-    completeBtn.disabled = SEATS.filter((seat) => handSize(deal.hands[seat]) < 13).length !== 1 || dups.length > 0;
-    solver.hidden = !complete;
-    if (complete) solver.href = solverUrl(deal);
+    const base = restBase();
+    const again = !!base && SEATS.filter((seat) => handSize(base[seat]) < 13).length > 1;
+    restBtn.textContent = again ? t.dealRestAgain : t.dealRest;
+    restBtn.disabled = dups.length > 0 || !(again || shape.kind === 'partial' || shape.kind === 'ending');
+    solver.hidden = bbo.hidden = !complete;
+    if (complete) {
+      solver.href = solverUrl(deal);
+      bbo.href = bboUrl(deal);
+    }
 
     writeHash(deal, play);
   }
