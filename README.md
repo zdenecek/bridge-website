@@ -169,6 +169,13 @@ python3 bin/embed-laws.py https://laws-search.<account>.workers.dev
 
 Without `lawsEmbed` or the vectors files, the search falls back to matching words only.
 
+### Hand viewer link previews
+
+Chat apps never see what follows `#` in a link, so the hand viewer shares `/d.php?…` instead
+(`static/d.php`, set as `dealShare` in `hugo.yaml`). The script answers a page with the preview
+tags that opens the viewer, and with `&img=1` it draws the deal as a PNG. It needs PHP with GD and
+FreeType on the web host. Without `dealShare` the viewer shares its own address, with no preview.
+
 ### Hand viewer photos
 
 The hand viewer can read a deal from a photo or screenshot. The `deal-photo` Cloudflare Worker
